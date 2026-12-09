@@ -1,4 +1,4 @@
-"""Tests for FastAPI backend endpoints and main Docker / Compose configuration."""
+"""Tests for FastAPI backend endpoints, local launcher, and runtime config."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -14,27 +14,29 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from services.api import main as api_main
+import start_edeth
 
 
-def test_docker_files_and_compose_yaml_valid():
-    df_path = ROOT_DIR / "Dockerfile"
-    dc_path = ROOT_DIR / "docker-compose.yaml"
-    ep_path = ROOT_DIR / "docker-entrypoint.sh"
-    req_path = ROOT_DIR / "requirements-docker.txt"
+def test_local_launcher_requirements_and_airflow_compose(tmp_path: Path):
+    req_path = ROOT_DIR / "requirements.txt"
+    raw = req_path.read_bytes()
+    assert raw and not raw.startswith((b"\xff\xfe", b"\xfe\xff", b"\xef\xbb\xbf"))
+    assert "PySide6" in raw.decode("utf-8")
 
-    assert df_path.is_file() and df_path.stat().st_size > 0
-    assert dc_path.is_file() and dc_path.stat().st_size > 0
-    assert ep_path.is_file() and ep_path.stat().st_size > 0
-    assert req_path.is_file() and req_path.stat().st_size > 0
+    # Verify start_edeth prepares runtime dirs and seeds core/.env from .env.example
+    (tmp_path / "core").mkdir(parents=True)
+    (tmp_path / "core" / ".env.example").write_text("LLM_API_KEY=\n", encoding="utf-8")
+    start_edeth.prepare_runtime_env(tmp_path)
+    assert (tmp_path / "core" / ".env").is_file()
+    assert (tmp_path / "engines" / "transformer" / "extractors" / "raw_parquets").is_dir()
+    assert (tmp_path / "user" / "deliverables" / "reports").is_dir()
 
-    compose = yaml.safe_load(dc_path.read_text(encoding="utf-8"))
+    # Optional Airflow compose remains valid YAML
+    af_compose = ROOT_DIR / "engines" / "pipeline" / "ariflow_services" / "docker-compose.yaml"
+    compose = yaml.safe_load(af_compose.read_text(encoding="utf-8"))
     services = compose.get("services") or {}
-    for svc in ("postgres", "airflow-init", "airflow-webserver", "airflow-scheduler", "edeth-api", "edeth-app"):
+    for svc in ("postgres", "airflow-init", "airflow-webserver", "airflow-scheduler"):
         assert svc in services
-
-    assert services["edeth-api"]["ports"] == ["8000:8000"]
-    assert "gui" in (services["edeth-app"].get("profiles") or [])
-    assert "6080:6080" not in (services["edeth-app"].get("ports") or [])
 
 
 def test_fastapi_health_databases_transform_and_analytics(tmp_path: Path, monkeypatch):
