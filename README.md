@@ -1,28 +1,34 @@
 # EDETH — Autonomous Lakehouse & Analytics Platform
 
-## Run Everything with Docker Compose
+## Quick Start (Native Desktop Window + Docker Backend)
 
-Clone the repository and start the entire stack (PostgreSQL, Apache Airflow ETL, FastAPI backend, and EDETH Desktop Studio via browser noVNC):
+1. Start the Docker backend (`PostgreSQL`, `Apache Airflow`, `FastAPI`):
 
 ```bash
-docker compose up --build
+docker compose up -d
 ```
 
-Once healthy, open:
-- **EDETH Studio UI (noVNC browser desktop):** http://localhost:6080/vnc.html?autoconnect=true&resize=scale
-- **EDETH FastAPI Docs:** http://localhost:8000/docs
-- **Apache Airflow UI:** http://localhost:8080 (`airflow` / `temp123`)
-
-### Optional AI Configuration
-Pass an OpenAI-compatible API key via environment variable or `core/.env` (see `core/.env.example`) to enable AI Summary & AI HTML report synthesis:
+2. Launch the native **EDETH Desktop Window**:
 
 ```bash
-LLM_API_KEY=your-key docker compose up
-```
-
-## Run Locally (Python 3.12+)
-
-```bash
-pip install -r requirements.txt
 python frontend/main.py
 ```
+
+Or run both in one command:
+
+```bash
+python start_edeth.py
+```
+
+### Linux / X11 Containerized Window (Optional)
+On Linux (or Windows with an X11 server), you can also launch the desktop window inside Docker via X11 forwarding:
+
+```bash
+xhost +local:docker
+docker compose --profile gui up
+```
+
+### Services
+- **EDETH Desktop Studio:** Native PySide6 Window (`python frontend/main.py`)
+- **EDETH FastAPI Docs:** http://localhost:8000/docs
+- **Apache Airflow UI:** http://localhost:8080 (`airflow` / `temp123`)

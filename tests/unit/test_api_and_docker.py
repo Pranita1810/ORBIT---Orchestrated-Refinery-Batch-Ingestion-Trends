@@ -32,8 +32,9 @@ def test_docker_files_and_compose_yaml_valid():
     for svc in ("postgres", "airflow-init", "airflow-webserver", "airflow-scheduler", "edeth-api", "edeth-app"):
         assert svc in services
 
-    assert services["edeth-app"]["ports"] == ["6080:6080", "5900:5900"]
     assert services["edeth-api"]["ports"] == ["8000:8000"]
+    assert "gui" in (services["edeth-app"].get("profiles") or [])
+    assert "6080:6080" not in (services["edeth-app"].get("ports") or [])
 
 
 def test_fastapi_health_databases_transform_and_analytics(tmp_path: Path, monkeypatch):

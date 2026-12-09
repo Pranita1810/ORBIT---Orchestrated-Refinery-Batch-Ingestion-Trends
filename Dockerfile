@@ -7,11 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# System libraries for PySide6 (Qt6 X11/OpenGL), pyodbc, healthcheck curl, and noVNC desktop
+# System libraries for PySide6 (Qt6 X11/OpenGL), pyodbc, and curl healthchecks
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     curl \
-    fluxbox \
     fonts-dejavu-core \
     libdbus-1-3 \
     libegl1 \
@@ -33,12 +32,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxkbcommon-x11-0 \
     libxrender1 \
     libxtst6 \
-    novnc \
     unixodbc \
     unixodbc-dev \
-    websockify \
-    x11vnc \
-    xvfb \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements-docker.txt /app/requirements-docker.txt
@@ -48,6 +43,6 @@ COPY . /app
 
 RUN sed -i 's/\r$//' /app/docker-entrypoint.sh && chmod +x /app/docker-entrypoint.sh
 
-EXPOSE 6080 5900 8000
+EXPOSE 8000
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

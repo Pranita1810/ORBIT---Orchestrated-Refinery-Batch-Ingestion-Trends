@@ -1,6 +1,7 @@
 x-airflow-common: &airflow-common
   build: ./engines/pipeline/ariflow_services
   image: edeth-airflow:2.10.5
+  pull_policy: build
   depends_on:
     postgres:
       condition: service_healthy
@@ -42,6 +43,7 @@ x-airflow-common: &airflow-common
 services:
   postgres:
     image: postgres:16
+    pull_policy: missing
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-airflow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-temp123}
@@ -110,6 +112,7 @@ services:
   edeth-api:
     build: .
     image: edeth-platform:latest
+    pull_policy: build
     depends_on:
       airflow-webserver:
         condition: service_healthy
@@ -138,9 +141,12 @@ services:
       start_period: 15s
     restart: unless-stopped
 
+  # Optional containerized native X11 window (for Linux hosts or Windows with X server)
   edeth-app:
+    profiles: ["gui"]
     build: .
     image: edeth-platform:latest
+    pull_policy: build
     depends_on:
       edeth-api:
         condition: service_healthy
@@ -148,23 +154,22 @@ services:
         condition: service_healthy
     environment:
       EDETH_MODE: desktop
-      EDETH_SCREEN: ${EDETH_SCREEN:-1440x900x24}
+      DISPLAY: ${DISPLAY:-host.docker.internal:0.0}
+      QT_X11_NO_MITSHM: "1"
       AIRFLOW_BASE_URL: http://airflow-webserver:8080
       AIRFLOW_USERNAME: ${AIRFLOW_ADMIN_USERNAME:-airflow}
       AIRFLOW_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-temp123}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
-    ports:
-      - "6080:6080"
-      - "5900:5900"
     volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
       - ./engines/transformer/extractors:/app/engines/transformer/extractors
       - ./engines/pipeline/ariflow_services/dags:/app/engines/pipeline/ariflow_services/dags
       - ./pipeline/config:/app/pipeline/config
       - ./user:/app/user
       - ./core:/app/core
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   postgres_data:
