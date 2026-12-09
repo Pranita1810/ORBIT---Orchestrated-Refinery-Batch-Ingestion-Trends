@@ -1,0 +1,106 @@
+# ==============================================================================
+# Environment & Secrets
+# ==============================================================================
+.env*
+*.pem
+*.key
+
+# ==============================================================================
+# Python Bytecode & Packaging
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+/build/
+/develop-eggs/
+/dist/
+/downloads/
+/eggs/
+.eggs/
+/lib/
+/lib64/
+/parts/
+/sdist/
+/var/
+/wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.manifest
+*.spec
+
+# ==============================================================================
+# Virtual Environments
+# ==============================================================================
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ==============================================================================
+# Testing, Coverage & Linters
+# ==============================================================================
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.cache/
+
+# ==============================================================================
+# Logs & Local Databases
+# ==============================================================================
+*.log
+logs/
+*.db
+*.sqlite
+*.sqlite3
+
+# ==============================================================================
+# Apache Airflow Runtime Artifacts
+# ==============================================================================
+engines/pipeline/ariflow_services/logs/
+engines/pipeline/ariflow_services/data/
+engines/pipeline/ariflow_services/dags/*.py
+pipeline/config/*.json
+
+# ==============================================================================
+# Data Lake, Parquet Outputs, Staging & Reports
+# ==============================================================================
+.minio.sys/
+user/inputs/raw/data_lake/data/
+user/inputs/staging/
+engines/transformer/extractors/raw_parquets/
+user/deliverables/exports/
+user/deliverables/reports/
+*.parquet
+*.parquet.tmp
+
+# ==============================================================================
+# Installers & Large Binaries
+# ==============================================================================
+*.exe
+*.msi
+*.dmg
+*.pkg
+
+# ==============================================================================
+# IDEs, Editors & OS Files
+# ==============================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
