@@ -4,9 +4,13 @@ Minimalist, dark + purple soft neumorphic authentication component.
 """
 from __future__ import annotations
 
+import hmac
 import math
+import os
 import sys
 from pathlib import Path
+
+from dotenv import dotenv_values
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -85,8 +89,19 @@ class OrbitLogo(QWidget):
 class LoginPage(QWidget):
     login_success = Signal(str)
 
-    AUTH_USER = "pranit"
-    AUTH_PASS = "edeth123"
+    ENV_PATHS = (ROOT_DIR / ".env", ROOT_DIR / "core" / ".env")
+
+    @classmethod
+    def _load_credentials(cls) -> tuple[str, str]:
+        env_map: dict[str, str] = {}
+        for env_path in reversed(cls.ENV_PATHS):
+            if env_path.is_file():
+                for k, v in dotenv_values(env_path).items():
+                    if v is not None:
+                        env_map[k] = v.strip()
+        user = (os.getenv("ORBIT_USERNAME") or env_map.get("ORBIT_USERNAME") or "").strip()
+        pwd = (os.getenv("ORBIT_PASSWORD") or env_map.get("ORBIT_PASSWORD") or "").strip()
+        return user, pwd
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -127,7 +142,7 @@ class LoginPage(QWidget):
 
         card_lay.addWidget(label("USERNAME", 7.8, T.MUTED, NORMAL, 1.4))
         self.user_input = QLineEdit()
-        self.user_input.setPlaceholderText("Enter username (pranit)")
+        self.user_input.setPlaceholderText("Enter username")
         self.user_input.setFixedHeight(42)
         self.user_input.setFont(F(9.5))
         self.user_input.returnPressed.connect(self._focus_password)
@@ -149,12 +164,9 @@ class LoginPage(QWidget):
         self.btn_login.clicked.connect(self.attempt_login)
         card_lay.addWidget(self.btn_login)
 
-        self.hint_btn = QPushButton("Quick demo fill: pranit / edeth123")
-        self.hint_btn.setCursor(Qt.PointingHandCursor)
-        self.hint_btn.setFont(F(7.8, LIGHT, 0.3))
-        self.hint_btn.setStyleSheet(f"color:{T.DIM};background:transparent;border:none;text-decoration:underline;")
-        self.hint_btn.clicked.connect(self._auto_fill)
-        card_lay.addWidget(self.hint_btn, 0, Qt.AlignCenter)
+        self.env_hint = label("Configure ORBIT_USERNAME & ORBIT_PASSWORD in .env", 7.6, T.DIM, LIGHT, 0.2)
+        self.env_hint.setAlignment(Qt.AlignCenter)
+        card_lay.addWidget(self.env_hint, 0, Qt.AlignCenter)
 
         outer.addWidget(self.card)
 
@@ -169,19 +181,19 @@ class LoginPage(QWidget):
     def _focus_password(self):
         self.pass_input.setFocus()
 
-    def _auto_fill(self):
-        self.user_input.setText(self.AUTH_USER)
-        self.pass_input.setText(self.AUTH_PASS)
-        self.user_input.setFocus()
-
     def attempt_login(self):
         user = self.user_input.text().strip()
         pwd = self.pass_input.text().strip()
+        expected_user, expected_pwd = self._load_credentials()
 
-        if user.lower() == self.AUTH_USER and pwd == self.AUTH_PASS:
+        if not expected_user or not expected_pwd:
+            self.show_error("Credentials not set in .env (ORBIT_USERNAME / ORBIT_PASSWORD).")
+            return
+
+        if user.lower() == expected_user.lower() and hmac.compare_digest(pwd, expected_pwd):
             self.error_banner.hide()
             self.btn_login.setText("✓ ACCESS GRANTED")
-            QTimer.singleShot(220, lambda: self.login_success.emit(self.AUTH_USER))
+            QTimer.singleShot(220, lambda u=expected_user: self.login_success.emit(u))
         else:
             self.show_error("Invalid username or password.")
 

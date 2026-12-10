@@ -62,3 +62,46 @@ def test_start_edeth_creates_venv_installs_requirements_and_runs_app(tmp_path: P
     assert str(expected_py.parent) in run_calls[1][1]["env"]["PATH"].split(os.pathsep)[0]
     mock_call.assert_called_once()
     assert mock_call.call_args[0][0] == [str(expected_py), str(app_file)]
+
+
+def test_env_example_and_login_reads_env(tmp_path: Path, monkeypatch):
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    from frontend.pages.login import LoginPage
+
+    example = ROOT_DIR / ".env.example"
+    assert example.is_file()
+    ex_text = example.read_text(encoding="utf-8")
+    assert "ORBIT_USERNAME=" in ex_text
+    assert "ORBIT_PASSWORD=" in ex_text
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("ORBIT_USERNAME=alice\nORBIT_PASSWORD=secret123\n", encoding="utf-8")
+    monkeypatch.delenv("ORBIT_USERNAME", raising=False)
+    monkeypatch.delenv("ORBIT_PASSWORD", raising=False)
+    monkeypatch.setattr(LoginPage, "ENV_PATHS", (env_file,))
+
+    app = QApplication.instance() or QApplication([])
+    page = LoginPage()
+    seen = []
+    page.login_success.connect(seen.append)
+
+    page.user_input.setText("alice")
+    page.pass_input.setText("wrong")
+    page.attempt_login()
+    assert page.error_banner.isVisibleTo(page)
+    assert seen == []
+
+    page.user_input.setText("alice")
+    page.pass_input.setText("secret123")
+    page.attempt_login()
+    assert not page.error_banner.isVisibleTo(page)
+    assert "ACCESS GRANTED" in page.btn_login.text()
+    page.close()
+
+
+def test_start_edeth_copies_env_example_when_missing(tmp_path: Path, monkeypatch):
+    (tmp_path / ".env.example").write_text("ORBIT_USERNAME=demo\nORBIT_PASSWORD=pw\n", encoding="utf-8")
+    monkeypatch.setattr(start_edeth, "ROOT_DIR", tmp_path)
+    start_edeth.ensure_env_files()
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == "ORBIT_USERNAME=demo\nORBIT_PASSWORD=pw\n"

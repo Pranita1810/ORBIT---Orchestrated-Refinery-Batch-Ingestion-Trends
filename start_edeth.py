@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -26,7 +27,20 @@ def activated_env(venv_dir: Path = VENV_DIR) -> dict[str, str]:
     return env
 
 
+def ensure_env_files() -> None:
+    """Create local .env files from *.env.example templates when missing."""
+    pairs = (
+        (ROOT_DIR / ".env.example", ROOT_DIR / ".env"),
+        (ROOT_DIR / "core" / ".env.example", ROOT_DIR / "core" / ".env"),
+    )
+    for src, dst in pairs:
+        if src.is_file() and not dst.exists():
+            shutil.copyfile(src, dst)
+            print(f"Created {dst.relative_to(ROOT_DIR)} from {src.relative_to(ROOT_DIR)}. Edit it to set your passwords/keys.")
+
+
 def main() -> int:
+    ensure_env_files()
     venv_python = get_venv_python(VENV_DIR)
     if not venv_python.exists():
         print("Creating virtual environment (.venv)...")
