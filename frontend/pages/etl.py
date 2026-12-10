@@ -437,18 +437,28 @@ class CreateETLPipelineDialog(QDialog):
         c = self._client()
 
         def _task(prog, cancel):
-            prog(20, 100, "Starting Airflow Docker containers...")
-            ok, msg = c.start_docker()
+            prog(5, 100, "Starting Airflow Docker containers... (180s)")
+            ok, msg = c.start_docker(
+                wait_seconds=180,
+                progress_cb=lambda d, tot, st: prog(5 + int(50 * d / max(1, tot)), 100, st),
+                cancel_event=cancel,
+            )
             if not ok:
                 raise RuntimeError(msg)
             import time
-            for _ in range(25):
+            total_af = 120
+            deadline = time.monotonic() + total_af
+            for _ in range(total_af):
                 if cancel.is_set():
                     raise InterruptedError("cancelled")
                 st = c.health()
                 if st[0]:
                     return st
-                time.sleep(3)
+                rem = max(0, int(round(deadline - time.monotonic())))
+                prog(55 + int(44 * (total_af - rem) / total_af), 100, f"Waiting for Airflow webserver... ({rem}s remaining)")
+                if time.monotonic() >= deadline:
+                    break
+                time.sleep(1)
             return c.health()
 
         self._run_bg("Starting Airflow Docker...", _task, self._on_health)
@@ -754,13 +764,21 @@ class ETLPage(QWidget):
         self._worker = w
         w.start()
 
-    def _run_action(self, msg: str, fn):
+    def _run_action(self, msg: str, fn, *, show_error_popup: bool = True, on_progress=None, on_finish=None):
         if self._action_worker is not None:
             _retire_worker(self._action_worker)
             self._action_worker = None
         self._action_gen += 1
         gen = self._action_gen
         self.loading_banner.start(msg)
+
+        def _prog(g, done, total, stage):
+            if g != self._action_gen:
+                return
+            pct = max(0, min(99, int(done * 100 / total))) if total else 0
+            self.loading_banner.set_progress(pct, stage)
+            if callable(on_progress):
+                on_progress(done, total, stage)
 
         def _done(g, _res, exc):
             if self._action_worker is not None and self._action_worker.generation == g:
@@ -769,37 +787,85 @@ class ETLPage(QWidget):
             if g != self._action_gen:
                 return
             self.loading_banner.stop()
+            if callable(on_finish):
+                on_finish(exc)
             if exc and not isinstance(exc, InterruptedError):
-                QMessageBox.warning(self, "Airflow Error", str(exc))
+                if show_error_popup:
+                    QMessageBox.warning(self, "Airflow Error", str(exc))
+                else:
+                    short = str(exc).splitlines()[0][:60]
+                    self.lbl_airflow_status.setText(f"● {short}")
+                    self.lbl_airflow_status.setStyleSheet(
+                        f"color:{T.WARN};background:{T.SURFACE2};border:1px solid {T.LINE2};border-radius:10px;padding:3px 10px;"
+                    )
             else:
                 self.refresh_runs()
 
         w = _AsyncTaskWorker(fn, gen, self)
+        w.progress.connect(_prog)
         w.finished_task.connect(_done)
         self._action_worker = w
         w.start()
 
     def _activate_docker(self):
+        self.btn_start_docker.setEnabled(False)
+        self.btn_start_docker.setText("⏳ STARTING (180s)")
+        self.lbl_airflow_status.setText("● STARTING DOCKER (180s)")
+        self.lbl_airflow_status.setStyleSheet(
+            f"color:{T.ACCENT_HI};background:{T.SURFACE2};border:1px solid {T.LINE2};border-radius:10px;padding:3px 10px;"
+        )
+
         def _task(prog, cancel):
             import time
-            prog(20, 100, "Starting Docker & Apache Airflow...")
-            ok, msg = self._client.start_docker()
+
+            prog(2, 100, "Starting Docker Desktop... (180s remaining)")
+            ok, msg = self._client.start_docker(
+                wait_seconds=180,
+                progress_cb=lambda d, tot, st: prog(2 + int(53 * d / max(1, tot)), 100, st),
+                cancel_event=cancel,
+            )
             if not ok:
                 raise RuntimeError(msg)
-            for idx in range(25):
+
+            total_af = 120
+            deadline = time.monotonic() + total_af
+            for _ in range(total_af):
                 if cancel.is_set():
                     raise InterruptedError("cancelled")
-                prog(30 + min(65, idx * 3), 100, "Waiting for Airflow webserver...")
                 healthy, _ = self._client.health()
                 if healthy:
+                    prog(100, 100, "Airflow is online!")
                     return True
-                time.sleep(3)
+                rem = max(0, int(round(deadline - time.monotonic())))
+                prog(55 + int(44 * (total_af - rem) / total_af), 100, f"Waiting for Airflow webserver... ({rem}s remaining)")
+                if time.monotonic() >= deadline:
+                    break
+                time.sleep(1)
+
             healthy, hmsg = self._client.health()
             if not healthy:
-                raise RuntimeError(f"Docker started, waiting for Airflow: {hmsg}")
+                raise RuntimeError(f"Docker started, Airflow still booting: {hmsg}")
             return True
 
-        self._run_action("Activating Docker & Airflow...", _task)
+        def _on_prog(_d, _tot, stage: str):
+            import re
+            m = re.search(r"(\d+s)", stage)
+            sec = m.group(1) if m else "..."
+            phase = "AIRFLOW" if "webserver" in stage.lower() else "DOCKER"
+            self.btn_start_docker.setText(f"⏳ {phase} ({sec})")
+            self.lbl_airflow_status.setText(f"● STARTING {phase} ({sec})")
+
+        def _on_finish(_exc):
+            self.btn_start_docker.setEnabled(True)
+            self.btn_start_docker.setText("▶  ACTIVATE DOCKER")
+
+        self._run_action(
+            "Starting Docker & Apache Airflow...",
+            _task,
+            show_error_popup=False,
+            on_progress=_on_prog,
+            on_finish=_on_finish,
+        )
 
     def _run_dag(self, dag_id: str):
         self._run_action(f"Running '{dag_id}'...", lambda _p, _c: (self._client.set_paused(dag_id, False), self._client.trigger(dag_id)))

@@ -161,3 +161,47 @@ def test_airflow_client_start_docker_activates_when_inactive(tmp_path: Path, mon
         ["docker", "compose", "-f", str(compose), "up", "-d"],
         capture_output=True, text=True, timeout=180, check=False,
     )
+
+
+def test_airflow_client_start_docker_reports_countdown(tmp_path: Path, monkeypatch):
+    compose = tmp_path / "docker-compose.yaml"
+    compose.write_text("services: {}\n", encoding="utf-8")
+    monkeypatch.setattr(ac, "COMPOSE_FILE", compose)
+
+    client = AirflowClient(base_url="http://localhost:8080", username="u", password="p")
+    states = iter([False, False, False, True])
+    updates: list[str] = []
+    with (
+        patch.object(AirflowClient, "is_docker_running", side_effect=lambda: next(states, True)),
+        patch.object(ac.subprocess, "Popen"),
+        patch.object(ac.subprocess, "run") as mock_run,
+        patch.object(ac.time, "sleep"),
+    ):
+        mock_run.return_value.returncode = 0
+        ok, _ = client.start_docker(wait_seconds=120, progress_cb=lambda _d, _t, st: updates.append(st))
+
+    assert ok is True
+    assert any("remaining" in u for u in updates)
+
+
+def test_etl_page_activate_docker_countdown_without_popup():
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    from frontend.pages.etl import ETLPage
+
+    QApplication.instance() or QApplication([])
+    page = ETLPage()
+    with (
+        patch.object(page._client, "start_docker", return_value=(False, "Docker unavailable")),
+        patch.object(QMessageBox, "warning") as mock_warn,
+    ):
+        page._activate_docker()
+        if page._action_worker is not None:
+            page._action_worker.wait(2000)
+        for _ in range(50):
+            QApplication.processEvents()
+            if page._action_worker is None:
+                break
+        mock_warn.assert_not_called()
+        assert "Docker unavailable" in page.lbl_airflow_status.text()
+    page._cancel_workers()
+    page.close()

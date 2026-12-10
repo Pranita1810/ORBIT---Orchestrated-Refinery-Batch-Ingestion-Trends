@@ -118,7 +118,12 @@ class AirflowClient:
             encoding="utf-8",
         )
 
-    def start_docker(self) -> tuple[bool, str]:
+    def start_docker(
+        self,
+        wait_seconds: int = 180,
+        progress_cb=None,
+        cancel_event=None,
+    ) -> tuple[bool, str]:
         if not COMPOSE_FILE.exists():
             return False, f"Missing {COMPOSE_FILE}"
 
@@ -138,13 +143,29 @@ class AirflowClient:
             except OSError as exc:
                 return False, f"Could not start Docker: {exc}"
 
-            for _ in range(20):
+            total_wait = max(1, int(wait_seconds))
+            deadline = time.monotonic() + total_wait
+            for step in range(total_wait):
+                if cancel_event is not None and cancel_event.is_set():
+                    return False, "Docker activation cancelled."
                 if self.is_docker_running():
                     break
-                time.sleep(3)
+                remaining = max(1, int(round(deadline - time.monotonic())))
+                if callable(progress_cb):
+                    progress_cb(
+                        min(total_wait, total_wait - remaining),
+                        total_wait,
+                        f"Starting Docker Desktop... ({remaining}s remaining)",
+                    )
+                if time.monotonic() >= deadline:
+                    return False, "Docker Desktop did not respond within timeout; please retry."
+                time.sleep(1)
             else:
-                return False, "Docker Desktop is starting or unavailable; please retry in a moment."
+                if not self.is_docker_running():
+                    return False, "Docker Desktop did not respond within timeout; please retry."
 
+        if callable(progress_cb):
+            progress_cb(1, 1, "Starting Airflow containers...")
         self._ensure_airflow_env()
         proc = subprocess.run(
             ["docker", "compose", "-f", str(COMPOSE_FILE), "up", "-d"],
