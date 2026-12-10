@@ -483,7 +483,9 @@ class ProfilingPage(QWidget):
         db_col.addWidget(label("DATABASE", 7.8, T.DIM, NORMAL, 1.2))
         self.combo_databases = QComboBox()
         self.combo_databases.setFixedHeight(40)
-        self.combo_databases.setMinimumWidth(220)
+        self.combo_databases.setMinimumWidth(140)
+        self.combo_databases.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_databases.setMinimumContentsLength(12)
         self.combo_databases.currentTextChanged.connect(self._on_database_changed)
         db_col.addWidget(self.combo_databases)
         pick_row.addLayout(db_col, 1)
@@ -493,7 +495,9 @@ class ProfilingPage(QWidget):
         file_col.addWidget(label("PARQUET FILE", 7.8, T.DIM, NORMAL, 1.2))
         self.combo_files = QComboBox()
         self.combo_files.setFixedHeight(40)
-        self.combo_files.setMinimumWidth(340)
+        self.combo_files.setMinimumWidth(180)
+        self.combo_files.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_files.setMinimumContentsLength(16)
         self.combo_files.currentIndexChanged.connect(self._on_file_changed)
         file_col.addWidget(self.combo_files)
         pick_row.addLayout(file_col, 2)
@@ -514,7 +518,6 @@ class ProfilingPage(QWidget):
 
         self.btn_start_profiling = PrimaryButton("▶  START PROFILING")
         self.btn_start_profiling.setFixedHeight(42)
-        self.btn_start_profiling.setMinimumWidth(190)
         self.btn_start_profiling.clicked.connect(self.start_profiling)
         act_row.addWidget(self.btn_start_profiling)
 
@@ -526,7 +529,6 @@ class ProfilingPage(QWidget):
             height=42,
             font_size=9.5,
         )
-        self.btn_extract_ai_report.setMinimumWidth(195)
         self.btn_extract_ai_report.clicked.connect(self._on_extract_ai_report_clicked)
         act_row.addWidget(self.btn_extract_ai_report)
 
@@ -604,6 +606,7 @@ class ProfilingPage(QWidget):
         d1_lay.setSpacing(8)
         d1_lay.addWidget(label("01 · QUALITY & COMPLETENESS", 8.2, T.ACCENT_HI, NORMAL, 1.2))
         self.diagram_quality = QualityCompletenessDiagram()
+        self.diagram_quality.setMinimumHeight(200)
         d1_lay.addWidget(self.diagram_quality, 1)
         diag_row.addWidget(d1_card, 1)
 
@@ -614,6 +617,7 @@ class ProfilingPage(QWidget):
         self.lbl_diag2_title = label("02 · RELATIONS & CARDINALITY", 8.2, T.ACCENT_HI, NORMAL, 1.2)
         d2_lay.addWidget(self.lbl_diag2_title)
         self.diagram_relations = RelationsOrCardinalityDiagram()
+        self.diagram_relations.setMinimumHeight(200)
         d2_lay.addWidget(self.diagram_relations, 1)
         diag_row.addWidget(d2_card, 1)
 
@@ -633,7 +637,7 @@ class ProfilingPage(QWidget):
         tbl_lay.addLayout(tbl_top)
 
         self.col_table = QTableView()
-        self.col_table.setMinimumHeight(260)
+        self.col_table.setMinimumHeight(200)
         self.col_model = _ColumnProfileModel(self)
         self.col_table.setModel(self.col_model)
         self.col_table.setShowGrid(True)

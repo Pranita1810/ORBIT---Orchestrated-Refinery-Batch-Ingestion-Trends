@@ -1,37 +1,28 @@
-"""Tests for FastAPI backend endpoints, local launcher, and runtime config."""
+"""Tests for simple start_edeth.py launcher, requirements.txt, and Airflow compose."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import sys
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
-import polars as pl
 import yaml
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from services.api import main as api_main
 import start_edeth
 
 
-def test_local_launcher_requirements_and_airflow_compose(tmp_path: Path):
+def test_requirements_utf8_and_airflow_compose():
     req_path = ROOT_DIR / "requirements.txt"
     raw = req_path.read_bytes()
     assert raw and not raw.startswith((b"\xff\xfe", b"\xfe\xff", b"\xef\xbb\xbf"))
-    assert "PySide6" in raw.decode("utf-8")
+    req_text = raw.decode("utf-8")
+    assert "PySide6" in req_text
+    assert "fastapi" not in req_text.lower()
 
-    # Verify start_edeth prepares runtime dirs and seeds core/.env from .env.example
-    (tmp_path / "core").mkdir(parents=True)
-    (tmp_path / "core" / ".env.example").write_text("LLM_API_KEY=\n", encoding="utf-8")
-    start_edeth.prepare_runtime_env(tmp_path)
-    assert (tmp_path / "core" / ".env").is_file()
-    assert (tmp_path / "engines" / "transformer" / "extractors" / "raw_parquets").is_dir()
-    assert (tmp_path / "user" / "deliverables" / "reports").is_dir()
-
-    # Optional Airflow compose remains valid YAML
     af_compose = ROOT_DIR / "engines" / "pipeline" / "ariflow_services" / "docker-compose.yaml"
     compose = yaml.safe_load(af_compose.read_text(encoding="utf-8"))
     services = compose.get("services") or {}
@@ -39,36 +30,35 @@ def test_local_launcher_requirements_and_airflow_compose(tmp_path: Path):
         assert svc in services
 
 
-def test_fastapi_health_databases_transform_and_analytics(tmp_path: Path, monkeypatch):
-    raw_dir = tmp_path / "raw_parquets"
-    raw_dir.mkdir(parents=True)
-    pl.DataFrame({
-        "Order ID": [1, 1, 2, 3, 4],
-        "Region": ["North", "North", "South", "North", "East"],
-        "Sales": ["$100.00", "$100.00", "N/A", "$250.00", "$180.00"],
-        "Order Date": ["2026-01-01", "2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"],
-    }).write_parquet(raw_dir / "orders.parquet")
+def test_start_edeth_creates_venv_installs_requirements_and_runs_app(tmp_path: Path, monkeypatch):
+    venv_dir = tmp_path / ".venv"
+    req_file = tmp_path / "requirements.txt"
+    app_file = tmp_path / "frontend" / "main.py"
+    req_file.write_text("polars>=1.20.0\n", encoding="utf-8")
+    app_file.parent.mkdir(parents=True)
+    app_file.write_text("# app\n", encoding="utf-8")
 
-    monkeypatch.setattr(api_main, "get_extractors_root", lambda: tmp_path)
-    client = TestClient(api_main.app)
+    monkeypatch.setattr(start_edeth, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(start_edeth, "VENV_DIR", venv_dir)
+    monkeypatch.setattr(start_edeth, "REQ_FILE", req_file)
+    monkeypatch.setattr(start_edeth, "APP_FILE", app_file)
 
-    with patch.object(api_main.AirflowClient, "health", return_value=(True, "Connected")):
-        h = client.get("/health")
-        assert h.status_code == 200
-        assert h.json()["status"] == "ok"
-        assert h.json()["airflow"]["ok"] is True
+    expected_py = start_edeth.get_venv_python(venv_dir)
+    run_calls = []
 
-    dbs = client.get("/databases")
-    assert dbs.status_code == 200
-    assert any(d["database"] == "raw_parquets" for d in dbs.json()["databases"])
+    def _fake_run(cmd, **kwargs):
+        run_calls.append((cmd, kwargs))
 
-    tr = client.post("/transform", json={"database": "raw_parquets", "table_name": "orders.parquet", "output_name": "clean_orders"})
-    assert tr.status_code == 200
-    body = tr.json()
-    assert body["database"] == "transformed_data"
-    assert body["rows"] == 4
+    with (
+        patch.object(start_edeth.subprocess, "run", side_effect=_fake_run),
+        patch.object(start_edeth.subprocess, "call", return_value=0) as mock_call,
+    ):
+        rc = start_edeth.main()
 
-    an = client.post("/analytics/summary", json={"database": "transformed_data", "table_name": body["output_file"]})
-    assert an.status_code == 200
-    assert an.json()["target_col"] == "sales"
-    assert len(an.json()["dashboard"]["charts"]) >= 3
+    assert rc == 0
+    assert run_calls[0][0] == [sys.executable, "-m", "venv", str(venv_dir)]
+    assert run_calls[1][0] == [str(expected_py), "-m", "pip", "install", "-r", str(req_file)]
+    assert run_calls[1][1]["env"]["VIRTUAL_ENV"] == str(venv_dir)
+    assert str(expected_py.parent) in run_calls[1][1]["env"]["PATH"].split(os.pathsep)[0]
+    mock_call.assert_called_once()
+    assert mock_call.call_args[0][0] == [str(expected_py), str(app_file)]

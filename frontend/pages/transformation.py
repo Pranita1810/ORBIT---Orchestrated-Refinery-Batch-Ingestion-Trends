@@ -16,9 +16,11 @@ from PySide6.QtGui import QBrush, QFont
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QLineEdit,
+    QSizePolicy,
     QTableView,
     QVBoxLayout,
     QWidget,
@@ -162,7 +164,7 @@ class TransformationPage(QWidget):
             page_header(
                 "DATA ENGINEERING · TRANSFORMATION",
                 "Tabular Transformer",
-                f"Select any EDETH database table, clean & normalize it, and save into '{TRANSFORMED_DATABASE}'.",
+                f"Select any ORBIT database table, clean & normalize it, and save into '{TRANSFORMED_DATABASE}'.",
                 right=actions,
             )
         )
@@ -172,17 +174,21 @@ class TransformationPage(QWidget):
         sc = QVBoxLayout(src_card)
         sc.setContentsMargins(20, 16, 20, 16)
         sc.setSpacing(10)
-        sc.addWidget(label("01 · SOURCE DATA (EDETH DATABASE)", 8.2, T.ACCENT_HI, NORMAL, 1.0))
+        sc.addWidget(label("01 · SOURCE DATA (ORBIT DATABASE)", 8.2, T.ACCENT_HI, NORMAL, 1.0))
 
         src_row = QHBoxLayout()
         src_row.setSpacing(10)
 
         self.combo_db = QComboBox()
         self.combo_db.setFixedHeight(36)
+        self.combo_db.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_db.setMinimumContentsLength(12)
         self.combo_db.currentTextChanged.connect(self._on_db_changed)
 
         self.combo_file = QComboBox()
         self.combo_file.setFixedHeight(36)
+        self.combo_file.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_file.setMinimumContentsLength(16)
         self.combo_file.currentIndexChanged.connect(self._on_file_changed)
 
         self.in_output_name = QLineEdit()
@@ -194,7 +200,8 @@ class TransformationPage(QWidget):
         src_row.addWidget(self.in_output_name, 2)
         sc.addLayout(src_row)
 
-        self.lbl_source_info = label("Select a database and Parquet table to transform.", 8.4, T.DIM, LIGHT)
+        self.lbl_source_info = label("Select a database and Parquet table to transform.", 8.4, T.DIM, LIGHT, wrap=True)
+        self.lbl_source_info.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         sc.addWidget(self.lbl_source_info)
         root.addWidget(src_card)
 
@@ -229,6 +236,8 @@ class TransformationPage(QWidget):
 
         self.combo_nulls = QComboBox()
         self.combo_nulls.setFixedHeight(34)
+        self.combo_nulls.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_nulls.setMinimumContentsLength(14)
         for text, key in (
             ("Nulls: Auto (Median / Mode / Unknown)", "auto"),
             ("Nulls: Median", "median"),
@@ -241,6 +250,8 @@ class TransformationPage(QWidget):
 
         self.combo_outlier_method = QComboBox()
         self.combo_outlier_method.setFixedHeight(34)
+        self.combo_outlier_method.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_outlier_method.setMinimumContentsLength(12)
         for text, key in (
             ("Outliers: IQR (1.5x)", "iqr"),
             ("Outliers: Z-Score (3σ)", "zscore"),
@@ -250,6 +261,8 @@ class TransformationPage(QWidget):
 
         self.combo_outlier_action = QComboBox()
         self.combo_outlier_action.setFixedHeight(34)
+        self.combo_outlier_action.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_outlier_action.setMinimumContentsLength(12)
         for text, key in (
             ("Action: Clip (Winsorize)", "clip"),
             ("Action: Drop Rows", "drop"),
@@ -299,7 +312,8 @@ class TransformationPage(QWidget):
             kpi_row.addWidget(box, 1)
         oc.addLayout(kpi_row)
 
-        self.lbl_saved_path = label("Transformed tables are saved in database: transformed_data", 8.4, T.DIM, LIGHT)
+        self.lbl_saved_path = label("Transformed tables are saved in database: transformed_data", 8.4, T.DIM, LIGHT, wrap=True)
+        self.lbl_saved_path.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         oc.addWidget(self.lbl_saved_path)
 
         self.preview_model = _PreviewTableModel(self)
@@ -310,7 +324,7 @@ class TransformationPage(QWidget):
         self.preview_table.setSelectionBehavior(QTableView.SelectRows)
         self.preview_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         self.preview_table.horizontalHeader().setStretchLastSection(True)
-        self.preview_table.setMinimumHeight(260)
+        self.preview_table.setMinimumHeight(200)
         oc.addWidget(self.preview_table, 1)
 
         root.addWidget(out_card, 1)

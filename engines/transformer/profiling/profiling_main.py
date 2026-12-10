@@ -254,7 +254,7 @@ class DataProfiler:
 
         report = ProfileReport(
             sample.to_pandas(),
-            title="EDETH Data Profiling Report",
+            title="ORBIT Data Profiling Report",
             explorative=True
         )
 

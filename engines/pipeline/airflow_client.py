@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
+import time
 from typing import Any
 
 from dotenv import dotenv_values
@@ -79,9 +81,71 @@ class AirflowClient:
         except Exception as exc:
             return False, str(exc).splitlines()[0] or "Airflow unreachable"
 
+    @staticmethod
+    def is_docker_running() -> bool:
+        try:
+            proc = subprocess.run(
+                ["docker", "info"],
+                capture_output=True, text=True, timeout=6, check=False,
+            )
+            return proc.returncode == 0
+        except OSError:
+            return False
+
+    @staticmethod
+    def _ensure_airflow_env() -> None:
+        for d in (
+            COMPOSE_FILE.parent / "data",
+            COMPOSE_FILE.parent / "dags",
+            COMPOSE_FILE.parent / "logs",
+            COMPOSE_FILE.parent / "plugins",
+            ROOT_DIR / "pipeline" / "config",
+            ROOT_DIR / "user" / "inputs" / "metadata",
+        ):
+            d.mkdir(parents=True, exist_ok=True)
+        env_file = COMPOSE_FILE.parent / ".env"
+        if env_file.exists():
+            return
+        env_file.write_text(
+            "POSTGRES_USER=airflow\n"
+            "POSTGRES_PASSWORD=temp123\n"
+            "POSTGRES_DB=airflow\n\n"
+            "AIRFLOW_ADMIN_USERNAME=airflow\n"
+            "AIRFLOW_ADMIN_PASSWORD=temp123\n"
+            "AIRFLOW_ADMIN_EMAIL=admin@example.com\n\n"
+            "AIRFLOW__CORE__FERNET_KEY=cDie1VV7scaWGP1va4UTAwIUeDK8ycOiDhdPYs86VUE=\n"
+            "AIRFLOW__WEBSERVER__SECRET_KEY=edeth-airflow-webserver-secret-key-2026\n",
+            encoding="utf-8",
+        )
+
     def start_docker(self) -> tuple[bool, str]:
         if not COMPOSE_FILE.exists():
             return False, f"Missing {COMPOSE_FILE}"
+
+        # Activate Docker Desktop / daemon if currently inactive
+        if not self.is_docker_running():
+            try:
+                if sys.platform == "win32":
+                    exe = Path(r"C:\Program Files\Docker\Docker\Docker Desktop.exe")
+                    if exe.exists():
+                        subprocess.Popen([str(exe)])
+                    else:
+                        subprocess.Popen(["cmd", "/c", "start", "", "Docker Desktop"])
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", "-a", "Docker"])
+                else:
+                    subprocess.run(["systemctl", "start", "docker"], check=False)
+            except OSError as exc:
+                return False, f"Could not start Docker: {exc}"
+
+            for _ in range(20):
+                if self.is_docker_running():
+                    break
+                time.sleep(3)
+            else:
+                return False, "Docker Desktop is starting or unavailable; please retry in a moment."
+
+        self._ensure_airflow_env()
         proc = subprocess.run(
             ["docker", "compose", "-f", str(COMPOSE_FILE), "up", "-d"],
             capture_output=True, text=True, timeout=180, check=False,

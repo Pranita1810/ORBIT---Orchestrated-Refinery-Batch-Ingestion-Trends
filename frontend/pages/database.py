@@ -219,7 +219,7 @@ class DataBasePage(QWidget):
         root.addWidget(
             page_header(
                 "MYWAREHOUSE · DATABASE",
-                "EDETH Server",
+                "ORBIT Server",
                 "Expand any database to browse Parquet tables and click a table to view its data immediately.",
                 right=right_wrap,
             )
@@ -232,37 +232,38 @@ class DataBasePage(QWidget):
 
         # ── LEFT: SSMS-STYLE OBJECT EXPLORER (DATABASE -> TABLES) ───────────
         left_card = Card(radius=20)
-        left_card.setMinimumWidth(320)
-        left_card.setMaximumWidth(420)
+        left_card.setMinimumWidth(260)
+        left_card.setMaximumWidth(380)
         l_lay = QVBoxLayout(left_card)
         l_lay.setContentsMargins(18, 18, 18, 18)
         l_lay.setSpacing(10)
 
         srv_row = QHBoxLayout()
         srv_row.setSpacing(8)
-        srv_row.addWidget(label("⛁  EDETH SERVER", 11, T.TEXT, QFont.Weight.DemiBold, 0.6))
+        srv_row.addWidget(label("⛁  ORBIT SERVER", 11, T.TEXT, QFont.Weight.DemiBold, 0.6))
         srv_row.addStretch()
         srv_row.addWidget(badge("● ONLINE", bg=T.SURFACE2, fg=T.POS, size=7.0))
         l_lay.addLayout(srv_row)
 
         # Object Explorer toolbar (+ NEW DB, Delete DB, summary badge)
-        db_bar = QHBoxLayout()
-        db_bar.setSpacing(6)
         self.lbl_count = badge("0 DB · 0 TABLES", bg=T.ACCENT_LIGHT, fg=T.ACCENT_HI, size=7.0)
-        db_bar.addWidget(self.lbl_count)
-        db_bar.addStretch()
+        l_lay.addWidget(self.lbl_count, 0, Qt.AlignLeft)
+
+        db_bar = QHBoxLayout()
+        db_bar.setSpacing(8)
 
         self.btn_new_db = GhostButton("+ NEW DB")
-        self.btn_new_db.setFixedHeight(30)
+        self.btn_new_db.setFixedHeight(32)
         self.btn_new_db.setToolTip("Create a new database folder inside engines/transformer/extractors/")
         self.btn_new_db.clicked.connect(lambda: self.create_database())
         db_bar.addWidget(self.btn_new_db)
 
         self.btn_delete_db = GhostButton("🗑")
-        self.btn_delete_db.setFixedSize(34, 30)
+        self.btn_delete_db.setFixedSize(38, 32)
         self.btn_delete_db.setToolTip("Delete selected custom database folder")
         self.btn_delete_db.clicked.connect(lambda: self.delete_current_database(confirm=True))
         db_bar.addWidget(self.btn_delete_db)
+        db_bar.addStretch()
 
         if self._fixed_parquet_dir is not None:
             self.btn_new_db.setEnabled(False)
@@ -353,7 +354,7 @@ class DataBasePage(QWidget):
         s_lay.setContentsMargins(0, 0, 0, 0)
         s_lay.setSpacing(14)
 
-        top_meta = QHBoxLayout()
+        top_meta = QVBoxLayout()
         top_meta.setSpacing(10)
 
         file_info_col = QVBoxLayout()
@@ -374,18 +375,21 @@ class DataBasePage(QWidget):
         meta_badges.addStretch()
         file_info_col.addLayout(meta_badges)
 
-        top_meta.addLayout(file_info_col, 1)
+        top_meta.addLayout(file_info_col)
+
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(10)
 
         self.btn_show_data = PrimaryButton("👁️ SHOW DATA")
         self.btn_show_data.setFixedHeight(40)
         self.btn_show_data.clicked.connect(self.show_selected_data)
-        top_meta.addWidget(self.btn_show_data)
+        btn_row.addWidget(self.btn_show_data)
 
         self.btn_clear_data = GhostButton("✖ CLEAR VIEW")
         self.btn_clear_data.setFixedHeight(40)
         self.btn_clear_data.setVisible(False)
         self.btn_clear_data.clicked.connect(self._on_clear_data_clicked)
-        top_meta.addWidget(self.btn_clear_data)
+        btn_row.addWidget(self.btn_clear_data)
 
         self.btn_delete_file = RetroButton(
             "🗑️ DELETE FILE",
@@ -397,8 +401,10 @@ class DataBasePage(QWidget):
         )
         self.btn_delete_file.setToolTip("Permanently delete the selected Parquet file")
         self.btn_delete_file.clicked.connect(lambda: self.delete_selected_file(confirm=True))
-        top_meta.addWidget(self.btn_delete_file)
+        btn_row.addWidget(self.btn_delete_file)
+        btn_row.addStretch()
 
+        top_meta.addLayout(btn_row)
         s_lay.addLayout(top_meta)
 
         self.loading_banner = LoadingBanner(self)
@@ -428,7 +434,9 @@ class DataBasePage(QWidget):
         self.combo_filter_col = QComboBox()
         self.combo_filter_col.addItem("All Columns")
         self.combo_filter_col.setFixedHeight(34)
-        self.combo_filter_col.setMinimumWidth(140)
+        self.combo_filter_col.setMinimumWidth(110)
+        self.combo_filter_col.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_filter_col.setMinimumContentsLength(10)
         self.combo_filter_col.currentIndexChanged.connect(self._on_filter_changed)
         filter_box.addWidget(self.combo_filter_col)
 
@@ -450,7 +458,7 @@ class DataBasePage(QWidget):
 
         # 2. Interactive Table View
         self.preview_table = QTableView()
-        self.preview_table.setMinimumHeight(440)
+        self.preview_table.setMinimumHeight(300)
         self.preview_model = PaginatedPolarsTableModel()
         self.preview_table.setModel(self.preview_model)
         self.preview_table.setShowGrid(True)
@@ -1226,7 +1234,7 @@ if __name__ == "__main__":
     app.setStyleSheet(QSS)
 
     win = QWidget()
-    win.setWindowTitle("EDETH — DataBase Preview")
+    win.setWindowTitle("ORBIT — DataBase Preview")
     win.resize(1240, 820)
     win.setStyleSheet(f"background-color: {T.BG};")
 

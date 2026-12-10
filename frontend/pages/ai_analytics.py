@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLineEdit,
     QPushButton,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -123,18 +124,26 @@ class AIAnalyticsPage(QWidget):
         row1.setSpacing(10)
         self.combo_db = QComboBox()
         self.combo_db.setFixedHeight(34)
+        self.combo_db.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_db.setMinimumContentsLength(10)
         self.combo_db.currentTextChanged.connect(self._on_db_changed)
 
         self.combo_file = QComboBox()
         self.combo_file.setFixedHeight(34)
+        self.combo_file.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_file.setMinimumContentsLength(14)
         self.combo_file.currentIndexChanged.connect(self._on_file_changed)
 
         self.combo_target = QComboBox()
         self.combo_target.setFixedHeight(34)
+        self.combo_target.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_target.setMinimumContentsLength(10)
         self.combo_target.addItem("Target KPI: Auto", None)
 
         self.combo_horizon = QComboBox()
         self.combo_horizon.setFixedHeight(34)
+        self.combo_horizon.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_horizon.setMinimumContentsLength(10)
         for txt, steps in (("Horizon: 6 Steps", 6), ("Horizon: 12 Steps", 12), ("Horizon: 18 Steps", 18)):
             self.combo_horizon.addItem(txt, steps)
 
@@ -148,11 +157,15 @@ class AIAnalyticsPage(QWidget):
         row2.setSpacing(10)
         self.combo_filter_col = QComboBox()
         self.combo_filter_col.setFixedHeight(34)
+        self.combo_filter_col.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_filter_col.setMinimumContentsLength(10)
         self.combo_filter_col.addItem("Filter: All Rows", None)
         self.combo_filter_col.currentIndexChanged.connect(self._on_filter_col_changed)
 
         self.combo_filter_val = QComboBox()
         self.combo_filter_val.setFixedHeight(34)
+        self.combo_filter_val.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_filter_val.setMinimumContentsLength(10)
         self.combo_filter_val.addItem("Value: All", None)
 
         def_key, _, def_model = load_llm_defaults()
@@ -267,6 +280,7 @@ class AIAnalyticsPage(QWidget):
             LIGHT,
             wrap=True,
         )
+        self.lbl_exec_summary.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         sl.addWidget(self.lbl_exec_summary)
         lay.addWidget(sum_card)
 
@@ -303,7 +317,9 @@ class AIAnalyticsPage(QWidget):
             LIGHT,
             wrap=True,
         )
+        self.lbl_action_gate.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.lbl_business_logic = label("", 8.8, T.TEXT, LIGHT, wrap=True)
+        self.lbl_business_logic.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.lbl_business_logic.setVisible(False)
         cl.addWidget(self.lbl_action_gate)
         cl.addWidget(self.lbl_business_logic)

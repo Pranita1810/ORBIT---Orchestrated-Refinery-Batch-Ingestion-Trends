@@ -12,7 +12,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from PySide6.QtCore import QEasingCurve, QEvent, QPointF, QRectF, Qt, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QEvent, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import (QColor, QFont, QKeySequence, QPainter, QPalette, QPen,
                            QShortcut)
 from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsOpacityEffect,
@@ -102,7 +102,7 @@ class TitleBar(QWidget):
         left_box = QHBoxLayout()
         left_box.setSpacing(10)
 
-        self.brand_title = QPushButton("⬢  EDETH")
+        self.brand_title = QPushButton("⬢  ORBIT")
         self.brand_title.setCursor(Qt.PointingHandCursor)
         self.brand_title.setToolTip("Go to Home")
         self.brand_title.setFont(F(11.5, NORMAL, 1.5))
@@ -114,12 +114,12 @@ class TitleBar(QWidget):
         self.brand_title.clicked.connect(self.home_requested)
         left_box.addWidget(self.brand_title)
 
-        mode_badge = label("LAKEHOUSE WORKSPACE", 7.2, T.DIM, NORMAL, 1.8)
-        mode_badge.setStyleSheet(
+        self.mode_badge = label("LAKEHOUSE WORKSPACE", 7.2, T.DIM, NORMAL, 1.8)
+        self.mode_badge.setStyleSheet(
             f"background:{T.INSET_TOP};color:{T.DIM};border:1px solid {T.LINE};"
             f"padding:2px 9px;border-radius:8px;"
         )
-        left_box.addWidget(mode_badge)
+        left_box.addWidget(self.mode_badge)
 
         lay.addLayout(left_box)
         lay.addStretch()
@@ -130,6 +130,15 @@ class TitleBar(QWidget):
             f"padding:3px 12px;border-radius:10px;"
         )
         lay.addWidget(self.chip)
+        lay.addSpacing(8)
+
+        self.author_sign = label("✦ PRANIT UGALE", 7.6, T.MUTED, NORMAL, 1.2)
+        self.author_sign.setToolTip("Created by Pranit Ugale")
+        self.author_sign.setStyleSheet(
+            f"background:{T.INSET_TOP};color:{T.MUTED};border:1px solid {T.LINE2};"
+            f"padding:3px 10px;border-radius:10px;"
+        )
+        lay.addWidget(self.author_sign)
         lay.addSpacing(14)
 
         self.btn_min = WindowCaptionButton("min", self)
@@ -139,6 +148,15 @@ class TitleBar(QWidget):
         lay.addWidget(self.btn_min)
         lay.addWidget(self.btn_max)
         lay.addWidget(self.btn_close)
+
+    def minimumSizeHint(self):
+        return QSize(540, 48)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        w = self.width()
+        self.mode_badge.setVisible(w >= 980)
+        self.chip.setVisible(w >= 760)
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and self.window().windowHandle():
@@ -378,7 +396,7 @@ class DatabricksSidebar(QWidget):
 
         brand_row = QHBoxLayout()
         brand_row.setContentsMargins(6, 2, 4, 10)
-        self.brand_lbl = label("⬢  EDETH", 12, T.ACCENT_HI, QFont.Weight.DemiBold, 1.2)
+        self.brand_lbl = label("⬢  ORBIT", 12, T.ACCENT_HI, QFont.Weight.DemiBold, 1.2)
         brand_row.addWidget(self.brand_lbl)
         brand_row.addStretch()
 
@@ -519,10 +537,10 @@ class MainWindow(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("EDETH — Autonomous Analytics Platform")
+        self.setWindowTitle("ORBIT — Orchestrated Refinery, Batch Ingestion & Trends")
         self.setWindowFlag(Qt.FramelessWindowHint)
-        self.setMinimumSize(1120, 740)
-        self.resize(1380, 900)
+        self.setMinimumSize(640, 480)
+        self._fit_to_screen()
         self.logged_in = False
         self.current_dataset = None
         self._page_fade_anim: QVariantAnimation | None = None
@@ -600,6 +618,22 @@ class MainWindow(QWidget):
         QShortcut(QKeySequence("F11"), self).activated.connect(self._toggle_fullscreen)
         self.grip = QSizeGrip(self)
 
+    def _fit_to_screen(self):
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            min_w = min(760, avail.width())
+            min_h = min(520, avail.height())
+            self.setMinimumSize(min_w, min_h)
+            w = max(min_w, min(1320, int(avail.width() * 0.94)))
+            h = max(min_h, min(840, int(avail.height() * 0.92)))
+            w = min(w, avail.width())
+            h = min(h, avail.height())
+            self.resize(w, h)
+            self.move(avail.x() + (avail.width() - w) // 2, avail.y() + (avail.height() - h) // 2)
+        else:
+            self.resize(1220, 760)
+
     def _stop_page_fade(self):
         if self._page_fade_anim is not None:
             self._page_fade_anim.stop()
@@ -641,6 +675,7 @@ class MainWindow(QWidget):
         self.root_stack.setCurrentIndex(1)
         self.go_home()
         self._fade_in_widget(self.workspace_widget, duration=180)
+        QTimer.singleShot(250, lambda: self.etl_page.refresh_runs(quiet=True))
 
     def _on_ingest_requested(self, payload: dict):
         src = payload.get("source_type", "DATA").upper()

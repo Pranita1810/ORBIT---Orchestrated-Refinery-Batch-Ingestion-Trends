@@ -275,7 +275,7 @@ class PipelineSimulationCanvas(QWidget):
             p.setBrush(qc(T.ACCENT_HI))
             p.drawEllipse(QPointF(px, py), 4, 4)
 
-        self._draw_node(p, hub, "EDETH CONNECTOR", "Validated credentials & safe read-only access", T.ACCENT)
+        self._draw_node(p, hub, "ORBIT CONNECTOR", "Validated credentials & safe read-only access", T.ACCENT)
 
     def _draw_ingest_stage(self, p: QPainter, w: float, mid_y: float):
         src = QRectF(70, mid_y - 44, 165, 88)
@@ -580,9 +580,9 @@ class WelcomePage(QWidget):
         # 1. Minimalist Header
         root.addWidget(
             page_header(
-                "EDETH WORKSPACE",
-                "Welcome to EDETH",
-                "Minimalist lakehouse & autonomous analytics — ingest, store, transform, and decide.",
+                "ORBIT WORKSPACE",
+                "Welcome to ORBIT",
+                "Orchestrated Refinery, Batch Ingestion & Trends — ingest, store, transform, and decide.",
             )
         )
 
@@ -616,7 +616,7 @@ if __name__ == "__main__":
     app.setStyleSheet(QSS)
 
     window = QWidget()
-    window.setWindowTitle("EDETH — Home Preview")
+    window.setWindowTitle("ORBIT — Home Preview")
     window.resize(1320, 880)
     window.setStyleSheet(f"background-color: {T.BG};")
 

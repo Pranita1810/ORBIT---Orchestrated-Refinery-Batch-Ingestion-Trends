@@ -739,7 +739,7 @@ class DataIngestionPage(QWidget):
         # 1. Page Header (with top-right notification)
         header = page_header(
             "INGESTION ENGINE", "Data Ingestion",
-            "Choose a source to ingest raw data into EDETH: File upload, Relational Database, or REST API.",
+            "Choose a source to ingest raw data into ORBIT: File upload, Relational Database, or REST API.",
             right=self.top_toast
         )
         root.addWidget(header)
@@ -1030,7 +1030,8 @@ class DataIngestionPage(QWidget):
 
         # 2. Interactive Table View (Clean, borderless table, all rows solid white)
         self.preview_table = QTableView()
-        self.preview_table.setMinimumHeight(480)
+        self.preview_table = QTableView()
+        self.preview_table.setMinimumHeight(300)
         self.preview_model = PaginatedPolarsTableModel()
         self.preview_table.setModel(self.preview_model)
         self.preview_table.setShowGrid(True)
@@ -2362,6 +2363,8 @@ class DataIngestionPage(QWidget):
         self.combo_pg_tables = QComboBox()
         self.combo_pg_tables.addItem("Select a table (click 'FETCH TABLES' above)...")
         self.combo_pg_tables.setFixedHeight(38)
+        self.combo_pg_tables.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_pg_tables.setMinimumContentsLength(16)
         self.combo_pg_tables.setStyleSheet(
             f"QComboBox {{ background:{T.INSET_TOP}; color:{T.TEXT}; border:1px solid {T.LINE2}; border-radius:6px; font-weight:bold; font-size:13px; padding:4px 10px; }}"
             f"QComboBox QAbstractItemView {{ background:{T.INSET_TOP}; color:{T.TEXT}; border:1px solid {T.LINE2}; selection-background-color:{T.ACCENT_LIGHT}; selection-color:{T.TEXT}; }}"
@@ -2503,7 +2506,7 @@ class DataIngestionPage(QWidget):
 
         # 2. Table View (Clean, borderless table, all rows solid white)
         self.pg_preview_table = QTableView()
-        self.pg_preview_table.setMinimumHeight(480)
+        self.pg_preview_table.setMinimumHeight(300)
         self.pg_preview_model = PaginatedPolarsTableModel()
         self.pg_preview_table.setModel(self.pg_preview_model)
         self.pg_preview_table.setShowGrid(True)
@@ -3068,6 +3071,8 @@ class DataIngestionPage(QWidget):
         self.combo_ms_tables = QComboBox()
         self.combo_ms_tables.addItem("Select a table (click 'FETCH TABLES' above)...")
         self.combo_ms_tables.setFixedHeight(38)
+        self.combo_ms_tables.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_ms_tables.setMinimumContentsLength(16)
         self.combo_ms_tables.setStyleSheet(
             f"QComboBox {{ background:{T.INSET_TOP}; color:{T.TEXT}; border:1px solid {T.LINE2}; border-radius:6px; font-weight:bold; font-size:13px; padding:4px 10px; }}"
             f"QComboBox QAbstractItemView {{ background:{T.INSET_TOP}; color:{T.TEXT}; border:1px solid {T.LINE2}; selection-background-color:{T.ACCENT_LIGHT}; selection-color:{T.TEXT}; }}"
@@ -3209,7 +3214,7 @@ class DataIngestionPage(QWidget):
 
         # 2. Table View (Clean, borderless table, all rows solid white)
         self.ms_preview_table = QTableView()
-        self.ms_preview_table.setMinimumHeight(480)
+        self.ms_preview_table.setMinimumHeight(300)
         self.ms_preview_model = PaginatedPolarsTableModel()
         self.ms_preview_table.setModel(self.ms_preview_model)
         self.ms_preview_table.setShowGrid(True)
@@ -3845,7 +3850,7 @@ class DataIngestionPage(QWidget):
 
         # 2. Interactive Table View (Clean, borderless, uniform white rows)
         self.api_preview_table = QTableView()
-        self.api_preview_table.setMinimumHeight(480)
+        self.api_preview_table.setMinimumHeight(300)
         self.api_preview_model = PaginatedPolarsTableModel()
         self.api_preview_table.setModel(self.api_preview_model)
         self.api_preview_table.setShowGrid(True)
@@ -4219,6 +4224,8 @@ class DataIngestionPage(QWidget):
         ctrl.addWidget(label("Source:", 8.4, T.MUTED, NORMAL))
         self.combo_auto_source = QComboBox()
         self.combo_auto_source.setFixedHeight(34)
+        self.combo_auto_source.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_auto_source.setMinimumContentsLength(14)
         for text, key in (
             ("Active Tab (Current Source)", "active"),
             ("CSV / Excel File", "file"),
@@ -4497,7 +4504,7 @@ if __name__ == "__main__":
     app.setStyleSheet(QSS)
 
     win = QWidget()
-    win.setWindowTitle("EDETH — Data Ingestion Preview")
+    win.setWindowTitle("ORBIT — Data Ingestion Preview")
     win.resize(1200, 840)
     win.setStyleSheet(f"background-color: {T.BG};")
 

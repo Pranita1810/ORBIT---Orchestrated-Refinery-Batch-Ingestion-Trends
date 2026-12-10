@@ -326,7 +326,7 @@ class CreateETLPipelineDialog(QDialog):
         sh.addLayout(sr)
 
         opts = QHBoxLayout()
-        self.chk_clean = QCheckBox("Transform & Clean (EDETH Transformer)")
+        self.chk_clean = QCheckBox("Transform & Clean (ORBIT Transformer)")
         self.chk_clean.setChecked(True)
         self.chk_profile = QCheckBox("Run DataProfiler")
         self.chk_profile.setChecked(True)
@@ -347,10 +347,10 @@ class CreateETLPipelineDialog(QDialog):
         foot = QHBoxLayout()
         foot.addStretch()
         btn_cancel = GhostButton("CANCEL")
-        btn_cancel.setFixedSize(100, 38)
+        btn_cancel.setFixedHeight(38)
         btn_cancel.clicked.connect(self.reject)
         self.btn_create = PrimaryButton("✦  CREATE PIPELINE")
-        self.btn_create.setFixedSize(185, 38)
+        self.btn_create.setFixedHeight(38)
         self.btn_create.clicked.connect(self._on_create)
         foot.addWidget(btn_cancel)
         foot.addWidget(self.btn_create)
@@ -519,7 +519,7 @@ class RunLogsDialog(QDialog):
         lay.addWidget(self.logs, 1)
 
         btn = GhostButton("CLOSE")
-        btn.setFixedSize(96, 34)
+        btn.setFixedHeight(34)
         btn.clicked.connect(self.accept)
         lay.addWidget(btn, 0, Qt.AlignRight)
 
@@ -564,13 +564,17 @@ class ETLPage(QWidget):
         right = QHBoxLayout()
         right.setSpacing(10)
         self.lbl_airflow_status = badge("AIRFLOW: —", bg=T.SURFACE2, fg=T.DIM, size=7.2)
+        self.btn_start_docker = GhostButton("▶  ACTIVATE DOCKER")
+        self.btn_start_docker.setFixedHeight(38)
+        self.btn_start_docker.setToolTip("Start Docker & Apache Airflow containers")
+        self.btn_start_docker.clicked.connect(self._activate_docker)
         btn_ref = GhostButton("↻  REFRESH")
         btn_ref.setFixedHeight(38)
         btn_ref.clicked.connect(self.refresh_runs)
         self.btn_create = PrimaryButton("+  Create")
-        self.btn_create.setFixedSize(124, 38)
+        self.btn_create.setFixedHeight(38)
         self.btn_create.clicked.connect(self._on_create_clicked)
-        for w in (self.lbl_airflow_status, btn_ref, self.btn_create):
+        for w in (self.lbl_airflow_status, self.btn_start_docker, btn_ref, self.btn_create):
             right.addWidget(w)
         wrap = QWidget()
         wrap.setLayout(right)
@@ -593,12 +597,12 @@ class ETLPage(QWidget):
             parent=self,
         )
         self.pipelines_table = self._make_table(self.pipelines_model, row_h=42)
-        self.pipelines_table.setMinimumHeight(140)
-        self.pipelines_table.setMaximumHeight(230)
+        self.pipelines_table.setMinimumHeight(130)
+        self.pipelines_table.setMaximumHeight(200)
         ph = self.pipelines_table.horizontalHeader()
         ph.setSectionResizeMode(QHeaderView.Stretch)
         ph.setSectionResizeMode(4, QHeaderView.Fixed)
-        ph.resizeSection(4, 245)
+        ph.resizeSection(4, 295)
         p_lay.addWidget(self.pipelines_table)
         self.lbl_no_dags = label("No DAGs yet — click + Create to add one.", 8.5, T.DIM, LIGHT)
         self.lbl_no_dags.setAlignment(Qt.AlignCenter)
@@ -619,7 +623,7 @@ class ETLPage(QWidget):
             parent=self,
         )
         self.table = self._make_table(self.model, row_h=34)
-        self.table.setMinimumHeight(210)
+        self.table.setMinimumHeight(160)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.clicked.connect(lambda idx: self.run_selected.emit(self.model.get_row(idx.row()) or {}))
         self.table.doubleClicked.connect(self._open_logs)
@@ -685,6 +689,8 @@ class ETLPage(QWidget):
                 ("🗑 Delete", _btn_qss(T.NEG, T.SURFACE2, "#3a2228"), lambda _=False, d=dag_id: self._delete_dag(d)),
             ):
                 b = QPushButton(txt)
+                b.setFixedHeight(28)
+                b.setMinimumWidth(b.fontMetrics().horizontalAdvance(txt) + 22)
                 b.setCursor(Qt.PointingHandCursor)
                 b.setStyleSheet(qss)
                 b.clicked.connect(fn)
@@ -734,6 +740,7 @@ class ETLPage(QWidget):
             self.lbl_airflow_status.setText("● AIRFLOW ONLINE" if ok else "● AIRFLOW OFFLINE")
             col = T.POS if ok else T.WARN
             self.lbl_airflow_status.setStyleSheet(f"color:{col};background:{T.SURFACE2};border:1px solid {T.LINE2};border-radius:10px;padding:3px 10px;")
+            self.btn_start_docker.setVisible(not ok)
             if ok:
                 self.set_pipelines(pipelines)
                 self.set_runs(runs)
@@ -772,6 +779,28 @@ class ETLPage(QWidget):
         self._action_worker = w
         w.start()
 
+    def _activate_docker(self):
+        def _task(prog, cancel):
+            import time
+            prog(20, 100, "Starting Docker & Apache Airflow...")
+            ok, msg = self._client.start_docker()
+            if not ok:
+                raise RuntimeError(msg)
+            for idx in range(25):
+                if cancel.is_set():
+                    raise InterruptedError("cancelled")
+                prog(30 + min(65, idx * 3), 100, "Waiting for Airflow webserver...")
+                healthy, _ = self._client.health()
+                if healthy:
+                    return True
+                time.sleep(3)
+            healthy, hmsg = self._client.health()
+            if not healthy:
+                raise RuntimeError(f"Docker started, waiting for Airflow: {hmsg}")
+            return True
+
+        self._run_action("Activating Docker & Airflow...", _task)
+
     def _run_dag(self, dag_id: str):
         self._run_action(f"Running '{dag_id}'...", lambda _p, _c: (self._client.set_paused(dag_id, False), self._client.trigger(dag_id)))
 
@@ -798,7 +827,7 @@ if __name__ == "__main__":
     app.setStyle("Fusion")
     app.setStyleSheet(QSS)
     win = QWidget()
-    win.setWindowTitle("EDETH — ETL")
+    win.setWindowTitle("ORBIT — ETL")
     win.resize(1180, 780)
     win.setStyleSheet(f"background: {T.BG};")
     QVBoxLayout(win).addWidget(scrollable(ETLPage()))

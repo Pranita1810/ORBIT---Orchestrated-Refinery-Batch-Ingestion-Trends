@@ -1,32 +1,18 @@
-# EDETH — Autonomous Lakehouse & Analytics Platform
+# ORBIT — Orchestrated Refinery, Batch Ingestion & Trends
 
-EDETH is a local-first Lakehouse, ETL, Data Profiling, Tabular Transformation, and AI Analytics Desktop Studio built with **PySide6**, **Polars**, **FastAPI**, and optional **Apache Airflow**.
+ORBIT (**O**rchestrated **R**efinery, **B**atch **I**ngestion & **T**rends) is a local-first Lakehouse, ETL, Data Profiling, Tabular Transformation, and AI Analytics Desktop Studio built with **PySide6**, **Polars**, and optional **Apache Airflow**.
 
 ## Quick Start
 
-1. **Create and activate a virtual environment** (Python 3.11+ recommended):
+Requires **Python 3.11+**.
 
 ```bash
-python -m venv .venv
-# Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# macOS / Linux:
-source .venv/bin/activate
-```
-
-2. **Install dependencies:**
-
-```bash
-pip install -r requirements.txt
-```
-
-3. **Run EDETH:**
-
-```bash
+git clone https://github.com/Pranita1810/EDETH.git
+cd EDETH
 python start_edeth.py
 ```
 
-`start_edeth.py` prepares the local runtime directories, seeds `core/.env` from `core/.env.example` if missing, starts the FastAPI backend (`http://localhost:8000/docs`), and opens the **EDETH Desktop Studio** window.
+`start_edeth.py` creates `.venv` (if missing), installs `requirements.txt` inside `.venv`, and launches the **ORBIT Desktop Studio** window.
 
 > **Demo Login:** `pranit` / `edeth123` (or click *Quick demo fill* on the login screen).
 
@@ -45,7 +31,6 @@ docker compose -f engines/pipeline/ariflow_services/docker-compose.yaml up -d
 ```
 
 - **Apache Airflow UI:** http://localhost:8080 (`airflow` / `temp123`)
-- **EDETH FastAPI Docs:** http://localhost:8000/docs
 
 ---
 
@@ -54,3 +39,9 @@ docker compose -f engines/pipeline/ariflow_services/docker-compose.yaml up -d
 ```bash
 pytest -q
 ```
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE) — Copyright (c) 2026 Pranit Ugale.

@@ -7,11 +7,11 @@ from __future__ import annotations
 from collections import OrderedDict
 import math
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation
 from PySide6.QtGui import (QBrush, QColor, QFont, QLinearGradient, QPainter,
                            QPen, QPixmap)
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QPushButton, QScrollArea,
-                               QVBoxLayout, QWidget)
+                               QSizePolicy, QVBoxLayout, QWidget)
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -388,7 +388,20 @@ class RetroButton(QPushButton):
         self.setCursor(Qt.PointingHandCursor)
         self.setFont(F(font_size, NORMAL, 0.6))
         self.setFixedHeight(height)
+        self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
         self.apply_style()
+
+    def sizeHint(self) -> QSize:
+        fm = self.fontMetrics()
+        txt = self.text()
+        text_w = max(fm.horizontalAdvance(txt), fm.boundingRect(txt).width())
+        h_pad = 14 if len(txt.strip()) <= 2 else 36
+        w = max(36 if len(txt.strip()) <= 2 else 64, int(math.ceil(text_w)) + h_pad)
+        h = max(self.minimumHeight(), self.maximumHeight() if self.maximumHeight() < 16777215 else fm.height() + 14)
+        return QSize(w, h)
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
 
     def _set_h(self, v):
         self._h = float(v)
@@ -438,7 +451,8 @@ class RetroButton(QPushButton):
 
         p.setFont(self.font())
         p.setPen(col)
-        p.drawText(r.adjusted(10, 0, -10, 0), Qt.AlignCenter, self.text())
+        inset_x = 4 if self.width() <= 48 else 10
+        p.drawText(r.adjusted(inset_x, 0, -inset_x, 0), Qt.AlignCenter, self.text())
 
 
 class GhostButton(RetroButton):
@@ -481,6 +495,7 @@ def page_header(eyebrow: str, title: str, sub: str, right: QWidget | None = None
 
     if sub:
         sb = label(sub, 9.5, T.DIM, LIGHT, 0.1, wrap=True)
+        sb.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         col.addWidget(sb)
 
     lay.addLayout(col, 1)

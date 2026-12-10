@@ -132,5 +132,32 @@ def test_etl_page_and_dialog_offscreen():
         assert dlg.combo_target.currentText() == "etl_loaded"
         dlg.close()
         dlg.deleteLater()
+    assert "ACTIVATE DOCKER" in page.btn_start_docker.text()
     page._cancel_workers()
     page.close()
+
+
+def test_airflow_client_start_docker_activates_when_inactive(tmp_path: Path, monkeypatch):
+    compose = tmp_path / "docker-compose.yaml"
+    compose.write_text("services: {}\n", encoding="utf-8")
+    monkeypatch.setattr(ac, "COMPOSE_FILE", compose)
+
+    client = AirflowClient(base_url="http://localhost:8080", username="u", password="p")
+    states = iter([False, True])
+    with (
+        patch.object(AirflowClient, "is_docker_running", side_effect=lambda: next(states, True)),
+        patch.object(ac.subprocess, "Popen") as mock_popen,
+        patch.object(ac.subprocess, "run") as mock_run,
+        patch.object(ac.time, "sleep"),
+    ):
+        mock_run.return_value.returncode = 0
+        ok, msg = client.start_docker()
+
+    assert ok is True
+    assert "started" in msg.lower()
+    assert (tmp_path / ".env").is_file()
+    mock_popen.assert_called_once()
+    mock_run.assert_called_once_with(
+        ["docker", "compose", "-f", str(compose), "up", "-d"],
+        capture_output=True, text=True, timeout=180, check=False,
+    )

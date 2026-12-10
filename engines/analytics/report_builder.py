@@ -408,7 +408,7 @@ def build_cool_html_report(analysis: dict[str, Any], output_path: str | Path | N
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>EDETH AI Analytics Report — {dataset}</title>
+<title>ORBIT AI Analytics Report — {dataset}</title>
 <style>
   :root {{
     --bg: #11141c;
@@ -565,7 +565,7 @@ def build_cool_html_report(analysis: dict[str, Any], output_path: str | Path | N
 <div class="wrap">
   <div class="hero">
     <div>
-      <div class="eyebrow">⬢ EDETH · AUTONOMOUS ANALYTICS</div>
+      <div class="eyebrow">⬢ ORBIT · AUTONOMOUS ANALYTICS</div>
       <h1>AI Analytics Executive Report — {dataset}</h1>
       <p class="sub">Target KPI: <strong>{target}</strong> · Generated: {generated_at}</p>
     </div>

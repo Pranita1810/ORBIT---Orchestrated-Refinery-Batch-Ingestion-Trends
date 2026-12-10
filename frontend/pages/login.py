@@ -110,7 +110,7 @@ class LoginPage(QWidget):
         self.logo = OrbitLogo(self)
         top_box.addWidget(self.logo, 0, Qt.AlignCenter)
 
-        top_box.addWidget(badge("EDETH WORKSPACE", bg=T.ACCENT_LIGHT, fg=T.ACCENT_HI, size=7.2), 0, Qt.AlignCenter)
+        top_box.addWidget(badge("ORBIT WORKSPACE", bg=T.ACCENT_LIGHT, fg=T.ACCENT_HI, size=7.2), 0, Qt.AlignCenter)
         top_box.addWidget(label("Sign In", 19, T.TEXT, QFont.Weight.DemiBold, 0.3), 0, Qt.AlignCenter)
         top_box.addWidget(label("Enter your credentials to continue.", 8.8, T.DIM, LIGHT), 0, Qt.AlignCenter)
 
@@ -144,7 +144,7 @@ class LoginPage(QWidget):
 
         card_lay.addSpacing(6)
 
-        self.btn_login = PrimaryButton("LOGIN TO EDETH →")
+        self.btn_login = PrimaryButton("LOGIN TO ORBIT →")
         self.btn_login.setFixedHeight(44)
         self.btn_login.clicked.connect(self.attempt_login)
         card_lay.addWidget(self.btn_login)
@@ -210,7 +210,7 @@ class LoginPage(QWidget):
         self.user_input.clear()
         self.pass_input.clear()
         self.error_banner.hide()
-        self.btn_login.setText("LOGIN TO EDETH →")
+        self.btn_login.setText("LOGIN TO ORBIT →")
         self.btn_login.apply_style()
         self.user_input.setFocus()
 
@@ -221,7 +221,7 @@ if __name__ == "__main__":
     app.setStyleSheet(QSS)
 
     win = QWidget()
-    win.setWindowTitle("EDETH — Login Preview")
+    win.setWindowTitle("ORBIT — Login Preview")
     win.resize(1100, 720)
     win.setStyleSheet(f"background-color: {T.BG};")
 
