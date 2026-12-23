@@ -1,4 +1,4 @@
-"""Heuristic + optional AI transformation planner for EDETH."""
+"""Heuristic + optional AI transformation planner for orbit."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -9,7 +9,7 @@ import polars as pl
 
 @dataclass
 class TransformPlan:
-    """Declarative plan consumed by the EDETH tabular transformer."""
+    """Declarative plan consumed by the orbit tabular transformer."""
 
     labels: dict[str, dict[str, str]] = field(default_factory=dict)
     nulls: dict[str, Any] = field(default_factory=dict)

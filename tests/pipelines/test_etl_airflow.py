@@ -1,4 +1,4 @@
-"""Tests for simplified EDETH Apache Airflow pipeline & ETL UI."""
+"""Tests for simplified orbit Apache Airflow pipeline & ETL UI."""
 from __future__ import annotations
 
 import os
@@ -19,8 +19,8 @@ from engines.pipeline.airflow_client import AirflowClient
 
 def test_sanitize_dag_id():
     assert pm.sanitize_dag_id("Orders Daily ETL!") == "orders_daily_etl"
-    assert pm.sanitize_dag_id("123_sales") == "edeth_123_sales"
-    assert pm.sanitize_dag_id("   ") == "edeth_pipeline"
+    assert pm.sanitize_dag_id("123_sales") == "orbit_123_sales"
+    assert pm.sanitize_dag_id("   ") == "orbit_pipeline"
 
 
 @pytest.mark.parametrize("source_type", ["parquet", "csv", "postgres", "mssql"])

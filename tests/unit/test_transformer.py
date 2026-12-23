@@ -1,4 +1,4 @@
-"""Unit and end-to-end tests for the EDETH tabular transformer."""
+"""Unit and end-to-end tests for the orbit tabular transformer."""
 from __future__ import annotations
 
 import os

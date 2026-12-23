@@ -1,4 +1,4 @@
-"""Formatting helpers for EDETH transformer."""
+"""Formatting helpers for orbit transformer."""
 from engines.transformer.format.formatter import (
     clean_strings,
     drop_empty_axes,

@@ -1,4 +1,4 @@
-"""Cleaning helpers for EDETH transformer."""
+"""Cleaning helpers for orbit transformer."""
 from engines.transformer.cleaners.cleaner import (
     clean_data,
     deduplicate,

@@ -1,4 +1,4 @@
-"""EDETH Profiling Page (MyWarehouse -> Profiling)
+"""orbit Profiling Page (MyWarehouse -> Profiling)
 =================================================
 Select a Parquet file across databases and run profiling powered by
 `engines/transformer/profiling/profiling_main.py` (`DataProfiler`):
@@ -1009,7 +1009,7 @@ if __name__ == "__main__":
     app.setStyleSheet(QSS)
 
     win = QWidget()
-    win.setWindowTitle("EDETH — Profiling Preview")
+    win.setWindowTitle("orbit — Profiling Preview")
     win.resize(1200, 840)
     win.setStyleSheet(f"background-color: {T.BG};")
 

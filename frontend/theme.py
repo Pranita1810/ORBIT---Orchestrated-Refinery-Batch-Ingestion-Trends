@@ -1,4 +1,4 @@
-"""EDETH Design System & Theme
+"""orbit Design System & Theme
 ================================
 Dark + purple soft neumorphic theme derived from theme_test.py.
 """

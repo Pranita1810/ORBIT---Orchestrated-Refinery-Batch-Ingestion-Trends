@@ -1,4 +1,4 @@
-"""Simple Apache Airflow REST API & Docker Compose client for EDETH."""
+"""Simple Apache Airflow REST API & Docker Compose client for orbit."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -114,7 +114,7 @@ class AirflowClient:
             "AIRFLOW_ADMIN_PASSWORD=temp123\n"
             "AIRFLOW_ADMIN_EMAIL=admin@example.com\n\n"
             "AIRFLOW__CORE__FERNET_KEY=cDie1VV7scaWGP1va4UTAwIUeDK8ycOiDhdPYs86VUE=\n"
-            "AIRFLOW__WEBSERVER__SECRET_KEY=edeth-airflow-webserver-secret-key-2026\n",
+            "AIRFLOW__WEBSERVER__SECRET_KEY=orbit-airflow-webserver-secret-key-2026\n",
             encoding="utf-8",
         )
 

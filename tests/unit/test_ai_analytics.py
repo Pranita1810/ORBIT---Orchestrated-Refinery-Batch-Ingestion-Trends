@@ -1,4 +1,4 @@
-"""Tests for EDETH AI Analytics (Summary, Root Cause, Predictive, Default Template, HTML Report & UI)."""
+"""Tests for orbit AI Analytics (Summary, Root Cause, Predictive, Default Template, HTML Report & UI)."""
 from __future__ import annotations
 
 import json

@@ -1,4 +1,4 @@
-"""EDETH AI Analytics Page (Analytics -> AI Analytics)
+"""orbit AI Analytics Page (Analytics -> AI Analytics)
 ======================================================
 Minimalist 2-part AI Analytics Studio:
 1. Main Dashboard — Executive KPIs, overall summary & ALL charts (Pie, Bar, Line, Scatter, Histogram, Heatmap)
@@ -644,7 +644,7 @@ class AIAnalyticsPage(QWidget):
             return
         REPORTS_DIR.mkdir(parents=True, exist_ok=True)
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        default_name = f"{self.last_analysis.get('dataset_name', 'edeth')}_{ts}_ai_report.html"
+        default_name = f"{self.last_analysis.get('dataset_name', 'orbit')}_{ts}_ai_report.html"
         out_str, _ = QFileDialog.getSaveFileName(
             self,
             "Download AI Analytics HTML Report",

@@ -1,4 +1,4 @@
-"""EDETH tabular data transformer package."""
+"""orbit tabular data transformer package."""
 from engines.transformer.trans_pipeline import (
     DEFAULT_CLEANED_PATH,
     TransformConfig,

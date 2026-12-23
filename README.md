@@ -7,14 +7,14 @@ ORBIT (**O**rchestrated **R**efinery, **B**atch **I**ngestion & **T**rends) is a
 Requires **Python 3.11+**.
 
 ```bash
-git clone https://github.com/Pranita1810/EDETH.git
-cd EDETH
-python start_edeth.py
+git clone https://github.com/Pranita1810/orbit.git
+cd orbit
+python start_orbit.py
 ```
 
-`start_edeth.py` copies `.env.example` / `core/.env.example` if missing, creates `.venv`, installs `requirements.txt` inside `.venv`, and launches the **ORBIT Desktop Studio** window.
+`start_orbit.py` copies `.env.example` / `core/.env.example` if missing, creates `.venv`, installs `requirements.txt` inside `.venv`, and launches the **ORBIT Desktop Studio** window.
 
-> **Desktop App Login:** Configured via `ORBIT_USERNAME` and `ORBIT_PASSWORD` in root `.env` (copy from `.env.example` if setting up manually; `start_edeth.py` creates `.env` automatically on first run).
+> **Desktop App Login:** Configured via `ORBIT_USERNAME` and `ORBIT_PASSWORD` in root `.env` (copy from `.env.example` if setting up manually; `start_orbit.py` creates `.env` automatically on first run).
 
 ---
 
@@ -56,7 +56,7 @@ AIRFLOW_ADMIN_PASSWORD=your_new_password
 AIRFLOW_ADMIN_EMAIL=admin@example.com
 
 AIRFLOW__CORE__FERNET_KEY=cDie1VV7scaWGP1va4UTAwIUeDK8ycOiDhdPYs86VUE=
-AIRFLOW__WEBSERVER__SECRET_KEY=edeth-airflow-webserver-secret-key-2026
+AIRFLOW__WEBSERVER__SECRET_KEY=orbit-airflow-webserver-secret-key-2026
 ```
 
 - Keep `AIRFLOW_USERNAME` / `AIRFLOW_PASSWORD` in `core/.env` matching `AIRFLOW_ADMIN_USERNAME` / `AIRFLOW_ADMIN_PASSWORD` in `engines/pipeline/ariflow_services/.env` so the **ETL** tab can connect.

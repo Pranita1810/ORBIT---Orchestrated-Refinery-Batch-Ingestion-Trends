@@ -1,4 +1,4 @@
-"""EDETH Login Page
+"""orbit Login Page
 ================
 Minimalist, dark + purple soft neumorphic authentication component.
 """

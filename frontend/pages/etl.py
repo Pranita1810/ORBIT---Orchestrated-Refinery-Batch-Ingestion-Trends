@@ -1,4 +1,4 @@
-"""EDETH ETL Pipelines Page (Data Engineering -> ETL)
+"""orbit ETL Pipelines Page (Data Engineering -> ETL)
 ====================================================
 Minimalist Databricks-style ETL view backed by Apache Airflow:
 - `+ Create` popup to connect Airflow & schedule an automated pipeline
@@ -237,7 +237,7 @@ class CreateETLPipelineDialog(QDialog):
         s_top = QHBoxLayout()
         s_top.addWidget(label("02 · DATA SOURCE & DESTINATION", 8.2, T.ACCENT_HI, NORMAL, 1.0))
         s_top.addStretch()
-        self.lbl_dag = badge("DAG: edeth_pipeline", bg=T.SURFACE2, fg=T.MUTED, size=7.2)
+        self.lbl_dag = badge("DAG: orbit_pipeline", bg=T.SURFACE2, fg=T.MUTED, size=7.2)
         s_top.addWidget(self.lbl_dag)
         sc.addLayout(s_top)
 
@@ -246,7 +246,7 @@ class CreateETLPipelineDialog(QDialog):
         self.in_name = QLineEdit()
         self.in_name.setPlaceholderText("Pipeline name (e.g. orders_daily)")
         self.in_name.setFixedHeight(36)
-        self.in_name.textChanged.connect(lambda t: self.lbl_dag.setText(f"DAG: {sanitize_dag_id(t or 'edeth_pipeline')}"))
+        self.in_name.textChanged.connect(lambda t: self.lbl_dag.setText(f"DAG: {sanitize_dag_id(t or 'orbit_pipeline')}"))
         r1.addWidget(self.in_name, 2)
 
         self.combo_src = QComboBox()

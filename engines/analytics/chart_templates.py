@@ -1,4 +1,4 @@
-"""Reusable chart template specs and Polars data extractors for EDETH dashboards."""
+"""Reusable chart template specs and Polars data extractors for orbit dashboards."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field

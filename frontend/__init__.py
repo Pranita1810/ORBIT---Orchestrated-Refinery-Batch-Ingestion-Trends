@@ -1,1 +1,1 @@
-"""EDETH Frontend Package"""
+"""orbit Frontend Package"""

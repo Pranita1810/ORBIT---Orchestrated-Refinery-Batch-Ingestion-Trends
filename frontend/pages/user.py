@@ -1,6 +1,6 @@
-"""EDETH User Profile Page
+"""orbit User Profile Page
 =======================
-Blank user section component in EDETH workspace.
+Blank user section component in orbit workspace.
 """
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ if __name__ == "__main__":
     app.setStyleSheet(QSS)
 
     win = QWidget()
-    win.setWindowTitle("EDETH — User Page Preview")
+    win.setWindowTitle("orbit — User Page Preview")
     win.resize(1100, 720)
     win.setStyleSheet(f"background-color: {T.BG};")
 

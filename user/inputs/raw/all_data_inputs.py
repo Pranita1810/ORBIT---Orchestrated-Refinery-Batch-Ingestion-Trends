@@ -440,9 +440,9 @@ class SqlPaginatedSource:
         cur = conn.cursor()
         try:
             # Fetch schema with 0 rows
-            cur.execute(f"SELECT * FROM ({self.base_query}) AS _edeth_meta WHERE 1 = 0")
+            cur.execute(f"SELECT * FROM ({self.base_query}) AS _orbit_meta WHERE 1 = 0")
             self.headers = [desc[0] for desc in cur.description] if cur.description else []
-            cur.execute(f"SELECT COUNT(*) FROM ({self.base_query}) AS _edeth_cnt")
+            cur.execute(f"SELECT COUNT(*) FROM ({self.base_query}) AS _orbit_cnt")
             row = cur.fetchone()
             self.total_rows = int(row[0]) if row and row[0] is not None else 0
         finally:
@@ -454,11 +454,11 @@ class SqlPaginatedSource:
             return []
         ph = "%s" if self.dialect == "postgres" else "?"
         if self.dialect == "postgres":
-            sql = f"SELECT * FROM ({self.base_query}) AS _edeth_p{where_sql} LIMIT {ph} OFFSET {ph}"
+            sql = f"SELECT * FROM ({self.base_query}) AS _orbit_p{where_sql} LIMIT {ph} OFFSET {ph}"
             q_params = list(params) + [limit, offset]
         else:
             sql = (
-                f"SELECT * FROM ({self.base_query}) AS _edeth_p{where_sql} "
+                f"SELECT * FROM ({self.base_query}) AS _orbit_p{where_sql} "
                 f"ORDER BY (SELECT NULL) OFFSET {ph} ROWS FETCH NEXT {ph} ROWS ONLY"
             )
             q_params = list(params) + [offset, limit]
@@ -488,7 +488,7 @@ class SqlPaginatedSource:
         conn = self._conn_factory()
         cur = conn.cursor()
         try:
-            cur.execute(f"SELECT COUNT(*) FROM ({self.base_query}) AS _edeth_fcnt{where_sql}", params)
+            cur.execute(f"SELECT COUNT(*) FROM ({self.base_query}) AS _orbit_fcnt{where_sql}", params)
             row = cur.fetchone()
             cnt = int(row[0]) if row and row[0] is not None else 0
             return _SqlFilterToken(q, column, cnt)
@@ -816,7 +816,7 @@ class RestAPI:
         payload = RestAPI.parse_payload(payload_raw)
 
         if not any(k.lower() == "user-agent" for k in headers):
-            headers["User-Agent"] = "EDETH-Analytics/1.0"
+            headers["User-Agent"] = "orbit-Analytics/1.0"
 
         req_data = None
         if method.upper() == "POST" and payload is not None:
@@ -877,7 +877,7 @@ class RestAPI:
                 progress_cb(bytes_read, total_bytes, "Downloading")
 
             if looks_csv:
-                fd, tmp_path = tempfile.mkstemp(prefix="edeth_api_", suffix=".csv")
+                fd, tmp_path = tempfile.mkstemp(prefix="orbit_api_", suffix=".csv")
                 try:
                     with os.fdopen(fd, "wb") as tmp_f:
                         tmp_f.write(first_chunk)

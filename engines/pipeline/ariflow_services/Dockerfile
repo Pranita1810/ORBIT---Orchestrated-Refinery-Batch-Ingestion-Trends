@@ -1,7 +1,7 @@
 FROM apache/airflow:2.10.5
 
 # Remove heavy unused cloud providers so webserver/scheduler boot much faster,
-# and install EDETH's Polars + Excel runtime dependencies.
+# and install orbit's Polars + Excel runtime dependencies.
 RUN pip uninstall -y \
       apache-airflow-providers-amazon \
       apache-airflow-providers-celery \

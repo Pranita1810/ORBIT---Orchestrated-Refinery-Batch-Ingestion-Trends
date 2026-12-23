@@ -1,6 +1,6 @@
-"""EDETH DataBase Explorer Page (MyWarehouse -> DataBase)
+"""orbit DataBase Explorer Page (MyWarehouse -> DataBase)
 ======================================================
-SSMS-style EDETH Server Object Explorer & fast paginated Parquet viewer:
+SSMS-style orbit Server Object Explorer & fast paginated Parquet viewer:
 - Displays databases (folders under engines/transformer/extractors/) -> tables (.parquet)
 - Fixes empty-database layout spacing by keeping the tree always expanded to fill space
 - Keeps the right workspace blank with a prompt when no Parquet file is selected
@@ -143,7 +143,7 @@ class ParquetDiskSource:
 
 
 class DataBasePage(QWidget):
-    """EDETH Server SSMS-style Object Explorer with direct fast Parquet viewer."""
+    """orbit Server SSMS-style Object Explorer with direct fast Parquet viewer."""
 
     action_triggered = Signal(str)
     file_deleted = Signal(str)

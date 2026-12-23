@@ -1,4 +1,4 @@
-"""Simple launcher: creates/uses .venv, installs requirements.txt, and runs EDETH."""
+"""Simple launcher: creates/uses .venv, installs requirements.txt, and runs orbit."""
 from __future__ import annotations
 
 import os

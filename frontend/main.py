@@ -1,4 +1,4 @@
-"""EDETH — Autonomous Analytics & Decision Platform
+"""orbit — Autonomous Analytics & Decision Platform
 ===================================================
 Main Application Entry Point (Frontend)
 Dark + purple soft neumorphic UI with Databricks-style sectioned sidebar.
@@ -786,7 +786,7 @@ def _install_crash_logger():
     import faulthandler
     import traceback
 
-    log_path = ROOT_DIR / "user" / "inputs" / "metadata" / "edeth_ui.log"
+    log_path = ROOT_DIR / "user" / "inputs" / "metadata" / "orbit_ui.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_f = open(log_path, "a", encoding="utf-8")
     faulthandler.enable(file=log_f, all_threads=True)

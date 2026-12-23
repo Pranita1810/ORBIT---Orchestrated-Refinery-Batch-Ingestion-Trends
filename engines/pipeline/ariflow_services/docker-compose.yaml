@@ -1,6 +1,6 @@
 x-airflow-common: &airflow-common
   build: .
-  image: edeth-airflow:2.10.5
+  image: orbit-airflow:2.10.5
   depends_on:
     postgres:
       condition: service_healthy
@@ -18,18 +18,18 @@ x-airflow-common: &airflow-common
     AIRFLOW__WEBSERVER__WORKERS: "1"
     AIRFLOW__WEBSERVER__WORKER_REFRESH_INTERVAL: "0"
     AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "15"
-    PYTHONPATH: /opt/airflow/edeth
+    PYTHONPATH: /opt/airflow/orbit
   volumes:
     - ./data:/opt/airflow/data
     - ./dags:/opt/airflow/dags
     - ./logs:/opt/airflow/logs
     - ./plugins:/opt/airflow/plugins
-    - ../../transformer:/opt/airflow/edeth/engines/transformer
-    - ../../analytics:/opt/airflow/edeth/engines/analytics
-    - ../../../services:/opt/airflow/edeth/services
-    - ../../../core:/opt/airflow/edeth/core
-    - ../../../user:/opt/airflow/edeth/user
-    - ../../../pipeline:/opt/airflow/edeth/pipeline
+    - ../../transformer:/opt/airflow/orbit/engines/transformer
+    - ../../analytics:/opt/airflow/orbit/engines/analytics
+    - ../../../services:/opt/airflow/orbit/services
+    - ../../../core:/opt/airflow/orbit/core
+    - ../../../user:/opt/airflow/orbit/user
+    - ../../../pipeline:/opt/airflow/orbit/pipeline
   restart: unless-stopped
 
 services:

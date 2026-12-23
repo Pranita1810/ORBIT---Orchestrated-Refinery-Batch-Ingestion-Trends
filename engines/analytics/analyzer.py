@@ -1,4 +1,4 @@
-"""EDETH Analytics Engine — Summary, Root Cause, Predictive & Default AI Templates.
+"""orbit Analytics Engine — Summary, Root Cause, Predictive & Default AI Templates.
 
 Computes descriptive summaries, diagnostic root-cause drivers, linear trend
 forecasts with feature importance, and a deterministic executive narrative

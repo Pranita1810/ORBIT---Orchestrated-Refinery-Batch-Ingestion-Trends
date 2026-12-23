@@ -1,6 +1,6 @@
-"""EDETH Transformation Page (Data Engineering -> Transformation)
+"""orbit Transformation Page (Data Engineering -> Transformation)
 ================================================================
-Select any Parquet table from an EDETH database, run the EDETH
+Select any Parquet table from an orbit database, run the orbit
 transformer pipeline, save the cleaned output into the
 `transformed_data` database folder, and preview the results.
 """

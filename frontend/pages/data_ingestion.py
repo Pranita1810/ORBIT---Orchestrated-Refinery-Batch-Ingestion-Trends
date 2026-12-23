@@ -1,4 +1,4 @@
-"""EDETH Data Ingestion Page
+"""orbit Data Ingestion Page
 =========================
 Neo-brutalist data ingestion interface supporting:
 1. File Ingestion (CSV, Excel)

@@ -1,4 +1,4 @@
-"""Reusable PySide6 QPainter chart templates for EDETH dashboards."""
+"""Reusable PySide6 QPainter chart templates for orbit dashboards."""
 from __future__ import annotations
 
 import math

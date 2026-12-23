@@ -1,4 +1,4 @@
-"""Tests for simple start_edeth.py launcher, requirements.txt, and Airflow compose."""
+"""Tests for simple start_orbit.py launcher, requirements.txt, and Airflow compose."""
 from __future__ import annotations
 
 import os
@@ -12,7 +12,7 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-import start_edeth
+import start_orbit
 
 
 def test_requirements_utf8_and_airflow_compose():
@@ -30,7 +30,7 @@ def test_requirements_utf8_and_airflow_compose():
         assert svc in services
 
 
-def test_start_edeth_creates_venv_installs_requirements_and_runs_app(tmp_path: Path, monkeypatch):
+def test_start_orbit_creates_venv_installs_requirements_and_runs_app(tmp_path: Path, monkeypatch):
     venv_dir = tmp_path / ".venv"
     req_file = tmp_path / "requirements.txt"
     app_file = tmp_path / "frontend" / "main.py"
@@ -38,22 +38,22 @@ def test_start_edeth_creates_venv_installs_requirements_and_runs_app(tmp_path: P
     app_file.parent.mkdir(parents=True)
     app_file.write_text("# app\n", encoding="utf-8")
 
-    monkeypatch.setattr(start_edeth, "ROOT_DIR", tmp_path)
-    monkeypatch.setattr(start_edeth, "VENV_DIR", venv_dir)
-    monkeypatch.setattr(start_edeth, "REQ_FILE", req_file)
-    monkeypatch.setattr(start_edeth, "APP_FILE", app_file)
+    monkeypatch.setattr(start_orbit, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(start_orbit, "VENV_DIR", venv_dir)
+    monkeypatch.setattr(start_orbit, "REQ_FILE", req_file)
+    monkeypatch.setattr(start_orbit, "APP_FILE", app_file)
 
-    expected_py = start_edeth.get_venv_python(venv_dir)
+    expected_py = start_orbit.get_venv_python(venv_dir)
     run_calls = []
 
     def _fake_run(cmd, **kwargs):
         run_calls.append((cmd, kwargs))
 
     with (
-        patch.object(start_edeth.subprocess, "run", side_effect=_fake_run),
-        patch.object(start_edeth.subprocess, "call", return_value=0) as mock_call,
+        patch.object(start_orbit.subprocess, "run", side_effect=_fake_run),
+        patch.object(start_orbit.subprocess, "call", return_value=0) as mock_call,
     ):
-        rc = start_edeth.main()
+        rc = start_orbit.main()
 
     assert rc == 0
     assert run_calls[0][0] == [sys.executable, "-m", "venv", str(venv_dir)]
@@ -100,8 +100,8 @@ def test_env_example_and_login_reads_env(tmp_path: Path, monkeypatch):
     page.close()
 
 
-def test_start_edeth_copies_env_example_when_missing(tmp_path: Path, monkeypatch):
+def test_start_orbit_copies_env_example_when_missing(tmp_path: Path, monkeypatch):
     (tmp_path / ".env.example").write_text("ORBIT_USERNAME=demo\nORBIT_PASSWORD=pw\n", encoding="utf-8")
-    monkeypatch.setattr(start_edeth, "ROOT_DIR", tmp_path)
-    start_edeth.ensure_env_files()
+    monkeypatch.setattr(start_orbit, "ROOT_DIR", tmp_path)
+    start_orbit.ensure_env_files()
     assert (tmp_path / ".env").read_text(encoding="utf-8") == "ORBIT_USERNAME=demo\nORBIT_PASSWORD=pw\n"

@@ -1,4 +1,4 @@
-"""EDETH TRANSFORMATION PIPELINE
+"""orbit TRANSFORMATION PIPELINE
 =============================
 Simple, end-to-end tabular transformer:
 Extract -> Format & Infer Types -> Plan -> Resolve Labels -> Clean -> Validate -> Adv Transform -> Parquet.

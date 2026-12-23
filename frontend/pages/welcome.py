@@ -1,4 +1,4 @@
-"""EDETH Welcome Page Component (Home)
+"""orbit Welcome Page Component (Home)
 =====================================
 Minimalist dark + purple soft neumorphic Home page:
 1. Compact header

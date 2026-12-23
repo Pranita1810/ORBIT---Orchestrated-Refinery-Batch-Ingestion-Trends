@@ -1,4 +1,4 @@
-"""EDETH Frontend Pages Package"""
+"""orbit Frontend Pages Package"""
 from frontend.pages.data_ingestion import DataIngestionPage
 from frontend.pages.database import DataBasePage
 from frontend.pages.etl import ETLPage

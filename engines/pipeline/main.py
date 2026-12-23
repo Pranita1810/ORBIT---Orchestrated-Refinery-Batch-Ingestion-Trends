@@ -1,4 +1,4 @@
-"""Simple Airflow DAG generator & deployment helper for EDETH."""
+"""Simple Airflow DAG generator & deployment helper for orbit."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -17,8 +17,8 @@ STAGING_DIR = ROOT_DIR / "user" / "inputs" / "staging"
 
 
 def sanitize_dag_id(name: str) -> str:
-    cleaned = re.sub(r"[^a-zA-Z0-9_]+", "_", (name or "").strip().lower()).strip("_") or "edeth_pipeline"
-    return cleaned[:64] if cleaned[0].isalpha() else f"edeth_{cleaned}"[:64]
+    cleaned = re.sub(r"[^a-zA-Z0-9_]+", "_", (name or "").strip().lower()).strip("_") or "orbit_pipeline"
+    return cleaned[:64] if cleaned[0].isalpha() else f"orbit_{cleaned}"[:64]
 
 
 def _repo_rel(path_str: str) -> str:
@@ -69,7 +69,7 @@ def generate_dag(spec: PipelineSpec) -> Path:
     now = datetime.now(timezone.utc)
     start_expr = f"datetime({now.year}, {now.month}, {now.day}, {now.hour}, {now.minute}, {now.second}, tzinfo=timezone.utc)"
 
-    code = f'''"""Auto-generated EDETH ETL DAG: {spec.name}"""
+    code = f'''"""Auto-generated orbit ETL DAG: {spec.name}"""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -77,7 +77,7 @@ import json
 from pathlib import Path
 from airflow.decorators import dag, task
 
-ROOT = Path("/opt/airflow/edeth")
+ROOT = Path("/opt/airflow/orbit")
 DAG_ID = {dag_id!r}
 SOURCE_TYPE = {spec.source_type!r}
 SOURCE_PATH = {src_path!r}
@@ -92,8 +92,8 @@ RUN_PROFILE = {spec.run_profile!r}
     start_date={start_expr},
     schedule={sched!r},
     catchup=False,
-    default_args={{"owner": "edeth", "retries": 1, "retry_delay": timedelta(minutes=1)}},
-    tags=["edeth", SOURCE_TYPE],
+    default_args={{"owner": "orbit", "retries": 1, "retry_delay": timedelta(minutes=1)}},
+    tags=["orbit", SOURCE_TYPE],
 )
 def pipeline():
     @task
