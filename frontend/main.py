@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsOpacityEffect,
                                QHBoxLayout, QLabel, QPushButton, QSizeGrip,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from frontend.pages import (AIAnalyticsPage, DataBasePage, DataIngestionPage,
+from frontend.pages import (AnalyticsPage, DataBasePage, DataIngestionPage,
                             ETLPage, LoginPage, ProfilingPage,
                             TransformationPage, WelcomePage)
 from frontend.theme import (F, LIGHT, NORMAL, QSS, T, inset, label, mix, qc,
@@ -365,8 +365,8 @@ class DatabricksSidebar(QWidget):
         ),
         (
             "Analytics",
-            "✧",
-            [("AI Analytics", "ai_analytics", "✧")],
+            "◷",
+            [("Dashboard", "analytics", "◷")],
         ),
     ]
 
@@ -530,9 +530,9 @@ class MainWindow(QWidget):
         "database": "MYWAREHOUSE · DATABASE",
         "ingestion": "MYWAREHOUSE · INGESTION",
         "profiling": "MYWAREHOUSE · PROFILING",
-        "ai_analytics": "ANALYTICS · AI ANALYTICS",
         "etl": "DATA ENGINEERING · ETL",
         "transformation": "DATA ENGINEERING · TRANSFORMATION",
+        "analytics": "ANALYTICS · DASHBOARD",
     }
 
     def __init__(self):
@@ -585,20 +585,20 @@ class MainWindow(QWidget):
         self.ingestion_page.ingest_requested.connect(self._on_ingest_requested)
 
         self.profiling_page = ProfilingPage()
-        self.ai_analytics_page = AIAnalyticsPage()
         self.etl_page = ETLPage()
         self.etl_page.pipeline_deployed.connect(self._on_pipeline_deployed)
         self.transformation_page = TransformationPage()
         self.transformation_page.transformation_completed.connect(self._on_transformation_completed)
+        self.analytics_page = AnalyticsPage()
 
         self._route_widgets: dict[str, QWidget] = {
             "home": scrollable(self.welcome_page),
             "database": scrollable(self.database_page),
             "ingestion": scrollable(self.ingestion_page),
             "profiling": scrollable(self.profiling_page),
-            "ai_analytics": scrollable(self.ai_analytics_page),
             "etl": scrollable(self.etl_page),
             "transformation": scrollable(self.transformation_page),
+            "analytics": scrollable(self.analytics_page),
         }
         for widget in self._route_widgets.values():
             self.page_stack.addWidget(widget)
@@ -684,7 +684,7 @@ class MainWindow(QWidget):
             self.database_page.refresh_files()
             self.profiling_page.refresh_databases()
             self.transformation_page.refresh_databases()
-            self.ai_analytics_page.refresh_databases()
+            self.analytics_page.refresh_databases()
             self.bar.chip.setText(f"EXTRACTED: {src} → {Path(pq_path).name}")
         else:
             self.bar.chip.setText(f"READY: {src} PAYLOAD DISPATCHED")
@@ -694,7 +694,7 @@ class MainWindow(QWidget):
         self.database_page.refresh_databases()
         self.profiling_page.refresh_databases()
         self.transformation_page.refresh_databases()
-        self.ai_analytics_page.refresh_databases()
+        self.analytics_page.refresh_databases()
         self.bar.chip.setText(f"AIRFLOW DEPLOYED: {dag_id}")
 
     def _on_transformation_completed(self, payload: dict):
@@ -702,7 +702,7 @@ class MainWindow(QWidget):
         db_name = payload.get("database", "transformed_data")
         self.database_page.refresh_databases(select_db=db_name)
         self.profiling_page.refresh_databases()
-        self.ai_analytics_page.refresh_databases()
+        self.analytics_page.refresh_databases()
         self.bar.chip.setText(f"TRANSFORMED → {db_name}/{Path(out_path).name}")
 
     def logout(self):
@@ -725,8 +725,8 @@ class MainWindow(QWidget):
             self.etl_page.refresh_runs()
         elif route_key == "transformation":
             self.transformation_page.refresh_databases()
-        elif route_key == "ai_analytics":
-            self.ai_analytics_page.refresh_databases()
+        elif route_key == "analytics":
+            self.analytics_page.refresh_databases()
         target = self._route_widgets[route_key]
         changed = self.page_stack.currentWidget() is not target
         self.sidebar.set_active(route_key)
@@ -767,7 +767,7 @@ class MainWindow(QWidget):
             (self.profiling_page, "_cancel_workers"),
             (self.etl_page, "_cancel_workers"),
             (self.transformation_page, "_cancel_workers"),
-            (self.ai_analytics_page, "_cancel_workers"),
+            (self.analytics_page, "_cancel_workers"),
         ):
             fn = getattr(page_obj, method_name, None)
             if callable(fn):

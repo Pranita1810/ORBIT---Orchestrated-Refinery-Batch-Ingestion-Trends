@@ -25,7 +25,6 @@ x-airflow-common: &airflow-common
     - ./logs:/opt/airflow/logs
     - ./plugins:/opt/airflow/plugins
     - ../../transformer:/opt/airflow/orbit/engines/transformer
-    - ../../analytics:/opt/airflow/orbit/engines/analytics
     - ../../../services:/opt/airflow/orbit/services
     - ../../../core:/opt/airflow/orbit/core
     - ../../../user:/opt/airflow/orbit/user

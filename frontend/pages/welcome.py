@@ -594,7 +594,7 @@ class WelcomePage(QWidget):
             ("01", "MYWAREHOUSE", "DataBase & Ingestion", "Connect SQL, CSV/Excel & APIs into Parquet tables.", "ingestion"),
             ("02", "MYWAREHOUSE", "Data Profiling", "Inspect quality scores, correlations & anomaly bounds.", "profiling"),
             ("03", "DATA ENGINEERING", "ETL & Transformation", "Clean, normalize & engineer features lazily.", "etl"),
-            ("04", "ANALYTICS", "AI Analytics", "Surface trends, anomalies & executive actions.", "ai_analytics"),
+            ("04", "ANALYTICS", "Dashboard", "Static overview with trend chart & numeric metrics.", "analytics"),
         ]
         for num, sec, title, summary, route in boards:
             card = PillarCard(num, sec, title, summary, route_key=route)

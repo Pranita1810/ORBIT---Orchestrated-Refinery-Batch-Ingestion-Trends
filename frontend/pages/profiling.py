@@ -172,98 +172,285 @@ class QualityCompletenessDiagram(QWidget):
 
 
 # ════════════════════════════════════════════════════════════════════════════
-#  DIAGRAM 2: CORRELATION HEATMAP (NUMERIC) OR CARDINALITY BARS (NON-NUMERIC)
+#  DIAGRAM 2: SCATTER RELATION CHART (NUMERIC) OR CARDINALITY BARS
 # ════════════════════════════════════════════════════════════════════════════
 class RelationsOrCardinalityDiagram(QWidget):
-    """Diagram 2: Numeric correlation matrix heatmap, or unique-value ratio bars when <2 numeric cols."""
+    """Diagram 2: Easy-to-read scatter plot with trendline & correlation label, or cardinality bars."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setMinimumHeight(250)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        self._mode: str = "cardinality"  # "corr" | "cardinality"
-        self._corr_cols: list[str] = []
-        self._corr_vals: list[list[float | None]] = []
+        self._mode: str = "cardinality"  # "scatter" | "cardinality"
+        self._df: pl.DataFrame | None = None
+        self._num_cols: list[str] = []
+        self._x_col: str = ""
+        self._y_col: str = ""
+        self._points: list[tuple[float, float]] = []
+        self._total_pairs: int = 0
+        self._r: float | None = None
+        self._slope: float | None = None
+        self._intercept: float | None = None
+        self._empty_msg: str = "Not enough numeric pairs to display"
         self._card_bars: list[tuple[str, int, float]] = []  # (col_name, unique_count, ratio_pct)
 
-    def set_data(self, overview: dict, columns: dict):
+    @staticmethod
+    def _is_id_like(name: str) -> bool:
+        norm = name.strip().lower()
+        return norm in {"id", "index", "idx", "row_id"} or norm.endswith("_id")
+
+    @staticmethod
+    def _corr_summary(r: float | None) -> tuple[str, str]:
+        if r is None or math.isnan(r) or math.isinf(r):
+            return "No linear relation", T.DIM
+        ar = abs(r)
+        direction = "positive" if r >= 0 else "negative"
+        if ar >= 0.7:
+            return f"Strong {direction} (r = {r:+.2f})", (T.POS if r >= 0 else T.NEG)
+        if ar >= 0.4:
+            return f"Moderate {direction} (r = {r:+.2f})", (T.ACCENT_HI if r >= 0 else T.WARN)
+        if ar >= 0.15:
+            return f"Weak {direction} (r = {r:+.2f})", "#5ec2f2"
+        return f"No clear relation (r = {r:+.2f})", T.MUTED
+
+    def pick_best_pair(self, num_cols: list[str], overview: dict) -> tuple[str, str]:
+        """Pick the most informative (x, y) numeric column pair by highest pairwise |r|."""
+        if len(num_cols) < 2:
+            return ("", "")
+        preferred = [c for c in num_cols if not self._is_id_like(c)]
+        pool = (preferred if len(preferred) >= 2 else num_cols)[:12]
         relations = overview.get("column_relations") or {}
-        if len(relations) >= 2:
-            cols = list(relations.keys())[:6]
-            matrix: list[list[float | None]] = []
-            for r in cols:
-                row_dict = relations.get(r, {})
-                matrix.append([row_dict.get(c) for c in cols])
-            self._mode = "corr"
-            self._corr_cols = cols
-            self._corr_vals = matrix
-        else:
-            total_rows = max(1, int(overview.get("total_rows") or 1))
-            bars: list[tuple[str, int, float]] = []
-            for col_name, info in columns.items():
-                uniq = int(info.get("unique_count") or 0)
-                ratio = clamp(uniq / total_rows * 100.0, 0.0, 100.0)
-                bars.append((str(col_name), uniq, ratio))
-            bars.sort(key=lambda item: item[2], reverse=True)
-            self._mode = "cardinality"
-            self._card_bars = bars[:7]
+
+        best_pair = (pool[0], pool[1])
+        best_abs_r = -1.0
+        for i, c1 in enumerate(pool):
+            row_map = relations.get(c1) or {}
+            for c2 in pool[i + 1:]:
+                fv: float | None = None
+                val = row_map.get(c2)
+                if val is not None and not isinstance(val, bool):
+                    try:
+                        cand = float(val)
+                        if not (math.isnan(cand) or math.isinf(cand)):
+                            fv = cand
+                    except (TypeError, ValueError):
+                        pass
+                if fv is None and self._df is not None:
+                    pair_df = (
+                        self._df.select([
+                            pl.col(c1).cast(pl.Float64, strict=False).alias("_x"),
+                            pl.col(c2).cast(pl.Float64, strict=False).alias("_y"),
+                        ])
+                        .drop_nulls()
+                        .filter(pl.col("_x").is_finite() & pl.col("_y").is_finite())
+                    )
+                    if pair_df.height >= 2:
+                        r_val = pair_df.select(pl.corr("_x", "_y")).item()
+                        if r_val is not None and not (math.isnan(float(r_val)) or math.isinf(float(r_val))):
+                            fv = float(r_val)
+                if fv is not None and abs(fv) > best_abs_r:
+                    best_abs_r = abs(fv)
+                    best_pair = (c1, c2)
+        return best_pair
+
+    def set_data(self, overview: dict, columns: dict, df: pl.DataFrame | None = None) -> list[str]:
+        """Configure scatter plot from DataFrame (falls back to cardinality if <2 numeric cols)."""
+        num_cols = (
+            [c for c, dt in df.schema.items() if dt.is_numeric() and dt != pl.Boolean]
+            if df is not None
+            else list((overview.get("column_relations") or {}).keys())
+        )
+        if df is not None and len(num_cols) >= 2:
+            self._mode = "scatter"
+            self._df = df.select(num_cols)
+            self._num_cols = num_cols
+            x_col, y_col = self.pick_best_pair(num_cols, overview)
+            self.set_axes(x_col, y_col)
+            return num_cols
+
+        self._df = None
+        self._num_cols = []
+        total_rows = max(1, int(overview.get("total_rows") or 1))
+        bars: list[tuple[str, int, float]] = []
+        for col_name, info in columns.items():
+            uniq = int(info.get("unique_count") or 0)
+            ratio = clamp(uniq / total_rows * 100.0, 0.0, 100.0)
+            bars.append((str(col_name), uniq, ratio))
+        bars.sort(key=lambda item: item[2], reverse=True)
+        self._mode = "cardinality"
+        self._card_bars = bars[:7]
         self.update()
+        return []
+
+    def set_axes(self, x_col: str, y_col: str):
+        """Recompute scatter points, exact pairwise Pearson r, and trendline for (x_col, y_col)."""
+        self._x_col = x_col
+        self._y_col = y_col
+        self._points = []
+        self._total_pairs = 0
+        self._r = None
+        self._slope = None
+        self._intercept = None
+
+        if self._df is None or not x_col or not y_col:
+            self._empty_msg = "Select two numeric columns"
+            self.update()
+            return
+        if x_col not in self._df.columns or y_col not in self._df.columns:
+            self._empty_msg = "Column not found"
+            self.update()
+            return
+
+        clean = (
+            self._df.select([
+                pl.col(x_col).cast(pl.Float64, strict=False).alias("_x"),
+                pl.col(y_col).cast(pl.Float64, strict=False).alias("_y"),
+            ])
+            .drop_nulls()
+            .filter(pl.col("_x").is_finite() & pl.col("_y").is_finite())
+        )
+        self._total_pairs = clean.height
+        if clean.height < 2:
+            self._empty_msg = f"Not enough valid pairs (found {clean.height})"
+            self.update()
+            return
+
+        mx, my, sx, sy, r_val = clean.select([
+            pl.col("_x").mean().alias("mx"),
+            pl.col("_y").mean().alias("my"),
+            pl.col("_x").std().alias("sx"),
+            pl.col("_y").std().alias("sy"),
+            pl.corr("_x", "_y").alias("r"),
+        ]).row(0)
+
+        if r_val is not None and not math.isnan(float(r_val)) and not math.isinf(float(r_val)):
+            self._r = float(r_val)
+            if sx and sy and float(sx) > 0:
+                self._slope = self._r * (float(sy) / float(sx))
+                self._intercept = float(my) - self._slope * float(mx)
+
+        plot_df = clean.sample(n=300, seed=42) if clean.height > 300 else clean
+        self._points = [(float(x), float(y)) for x, y in plot_df.iter_rows()]
+        self.update()
+
+    @property
+    def selected_axes(self) -> tuple[str, str]:
+        return self._x_col, self._y_col
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         w, h = float(self.width()), float(self.height())
 
-        if self._mode == "corr":
-            self._paint_correlation(p, w, h)
+        if self._mode == "scatter":
+            self._paint_scatter(p, w, h)
         else:
             self._paint_cardinality(p, w, h)
 
-    def _paint_correlation(self, p: QPainter, w: float, h: float):
-        p.setFont(F(7.6, NORMAL, 1.0))
-        p.setPen(QColor(T.MUTED))
-        p.drawText(QRectF(4, 6, w - 8, 18), Qt.AlignLeft | Qt.AlignVCenter, "NUMERIC CORRELATION MATRIX")
+    def _paint_scatter(self, p: QPainter, w: float, h: float):
+        # Top status line: plain-English correlation summary + sample count
+        summary_txt, summary_col = self._corr_summary(self._r)
+        p.setFont(F(7.8, NORMAL))
+        p.setPen(QColor(summary_col))
+        p.drawText(QRectF(4, 2, w * 0.68, 18), Qt.AlignLeft | Qt.AlignVCenter, summary_txt)
 
-        cols = self._corr_cols
-        n = len(cols)
-        if n < 2:
+        if self._total_pairs > 0:
+            shown_txt = (
+                f"{len(self._points)} / {self._total_pairs:,} pts"
+                if self._total_pairs > len(self._points)
+                else f"{self._total_pairs:,} pts"
+            )
+            p.setFont(F(7.2, LIGHT))
+            p.setPen(QColor(T.DIM))
+            p.drawText(QRectF(w * 0.65, 2, w * 0.35 - 6, 18), Qt.AlignRight | Qt.AlignVCenter, shown_txt)
+
+        if len(self._points) < 2:
+            p.setFont(F(8.5, LIGHT))
+            p.setPen(QColor(T.DIM))
+            p.drawText(QRectF(8, 28, w - 16, h - 36), Qt.AlignCenter, self._empty_msg)
             return
 
-        left_pad = min(92.0, w * 0.26)
-        top_pad = 48.0
-        grid_w = max(60.0, w - left_pad - 12.0)
-        grid_h = max(60.0, h - top_pad - 10.0)
-        cell_w = grid_w / n
-        cell_h = grid_h / n
+        xs = [pt[0] for pt in self._points]
+        ys = [pt[1] for pt in self._points]
+        x_lo, x_hi = min(xs), max(xs)
+        y_lo, y_hi = min(ys), max(ys)
 
-        for i, cname in enumerate(cols):
-            # Top column headers
-            p.setFont(F(7.2, NORMAL))
+        if x_hi <= x_lo:
+            x_lo -= 1.0
+            x_hi += 1.0
+        else:
+            x_pad = (x_hi - x_lo) * 0.05
+            x_lo -= x_pad
+            x_hi += x_pad
+        if y_hi <= y_lo:
+            y_lo -= 1.0
+            y_hi += 1.0
+        else:
+            y_pad = (y_hi - y_lo) * 0.06
+            y_lo -= y_pad
+            y_hi += y_pad
+
+        pad_l, pad_r, pad_t, pad_b = 54.0, 14.0, 26.0, 38.0
+        plot_w = max(40.0, w - pad_l - pad_r)
+        plot_h = max(40.0, h - pad_t - pad_b)
+
+        def _px(v: float) -> float:
+            return pad_l + ((v - x_lo) / (x_hi - x_lo)) * plot_w
+
+        def _py(v: float) -> float:
+            return pad_t + plot_h - ((v - y_lo) / (y_hi - y_lo)) * plot_h
+
+        # Plot frame
+        plot_rect = QRectF(pad_l, pad_t, plot_w, plot_h)
+        p.setPen(QPen(qc(T.LINE, 0.8), 1))
+        p.setBrush(qc(T.INSET_TOP, 0.65))
+        p.drawRoundedRect(plot_rect, 6.0, 6.0)
+
+        # Gridlines with min/mid/max tick labels
+        for i in range(3):
+            frac = i / 2.0
+            gy = pad_t + frac * plot_h
+            gv = y_hi - frac * (y_hi - y_lo)
+            if i == 1:
+                p.setPen(QPen(qc(T.LINE, 0.7), 1))
+                p.drawLine(QPointF(pad_l, gy), QPointF(pad_l + plot_w, gy))
+            p.setFont(F(7.0, LIGHT))
             p.setPen(QColor(T.DIM))
-            elided_top = p.fontMetrics().elidedText(cname, Qt.ElideRight, int(cell_w - 4))
-            p.drawText(QRectF(left_pad + i * cell_w, 26, cell_w, 18), Qt.AlignCenter, elided_top)
+            p.drawText(QRectF(2, gy - 8, pad_l - 6, 16), Qt.AlignRight | Qt.AlignVCenter, _fmt_num(gv))
 
-            # Left row headers
-            elided_left = p.fontMetrics().elidedText(cname, Qt.ElideRight, int(left_pad - 8))
-            p.drawText(QRectF(2, top_pad + i * cell_h, left_pad - 8, cell_h), Qt.AlignRight | Qt.AlignVCenter, elided_left)
+            gx = pad_l + frac * plot_w
+            gx_val = x_lo + frac * (x_hi - x_lo)
+            if i == 1:
+                p.setPen(QPen(qc(T.LINE, 0.45), 1))
+                p.drawLine(QPointF(gx, pad_t), QPointF(gx, pad_t + plot_h))
+            align = Qt.AlignLeft if i == 0 else (Qt.AlignRight if i == 2 else Qt.AlignCenter)
+            tx = gx if i == 0 else (gx - 56 if i == 2 else gx - 28)
+            p.setPen(QColor(T.DIM))
+            p.drawText(QRectF(tx, pad_t + plot_h + 3, 56, 14), align | Qt.AlignVCenter, _fmt_num(gx_val))
 
-            for j in range(n):
-                val = self._corr_vals[i][j]
-                cell_r = QRectF(left_pad + j * cell_w + 2, top_pad + i * cell_h + 2, cell_w - 4, cell_h - 4)
-                if val is None or (isinstance(val, float) and math.isnan(val)):
-                    bg = QColor(T.INSET_TOP)
-                    txt = "—"
-                else:
-                    v = clamp(float(val), -1.0, 1.0)
-                    bg = mix(T.SURFACE2, T.ACCENT, v) if v >= 0 else mix(T.SURFACE2, T.NEG, -v)
-                    txt = f"{v:.2f}"
-                p.setPen(Qt.NoPen)
-                p.setBrush(bg)
-                p.drawRoundedRect(cell_r, 6.0, 6.0)
+        # Scatter points
+        p.setPen(Qt.NoPen)
+        p.setBrush(qc("#5ec2f2", 0.68))
+        for x, y in self._points:
+            p.drawEllipse(QPointF(_px(x), _py(y)), 3.4, 3.4)
 
-                p.setFont(F(7.5, NORMAL))
-                p.setPen(QColor(T.TEXT))
-                p.drawText(cell_r, Qt.AlignCenter, txt)
+        # Best-fit dashed trendline
+        if self._slope is not None and self._intercept is not None:
+            y1 = self._slope * x_lo + self._intercept
+            y2 = self._slope * x_hi + self._intercept
+            p.save()
+            p.setClipRect(QRectF(pad_l, pad_t, plot_w, plot_h))
+            p.setPen(QPen(QColor(T.ACCENT_HI), 2.0, Qt.DashLine))
+            p.drawLine(QPointF(_px(x_lo), _py(y1)), QPointF(_px(x_hi), _py(y2)))
+            p.restore()
+
+        # X axis label
+        p.setFont(F(7.4, NORMAL))
+        p.setPen(QColor(T.MUTED))
+        axis_lbl = p.fontMetrics().elidedText(
+            f"X: {self._x_col}  ·  Y: {self._y_col}", Qt.ElideRight, int(plot_w)
+        )
+        p.drawText(QRectF(pad_l, h - 16, plot_w, 15), Qt.AlignCenter, axis_lbl)
 
     def _paint_cardinality(self, p: QPainter, w: float, h: float):
         p.setFont(F(7.6, NORMAL, 1.0))
@@ -614,8 +801,39 @@ class ProfilingPage(QWidget):
         d2_lay = QVBoxLayout(d2_card)
         d2_lay.setContentsMargins(20, 16, 20, 16)
         d2_lay.setSpacing(8)
-        self.lbl_diag2_title = label("02 · RELATIONS & CARDINALITY", 8.2, T.ACCENT_HI, NORMAL, 1.2)
-        d2_lay.addWidget(self.lbl_diag2_title)
+        d2_head = QHBoxLayout()
+        d2_head.setSpacing(8)
+        self.lbl_diag2_title = label("02 · SCATTER RELATION", 8.2, T.ACCENT_HI, NORMAL, 1.2)
+        d2_head.addWidget(self.lbl_diag2_title)
+        d2_head.addStretch()
+
+        self.combo_rel_x = QComboBox()
+        self.combo_rel_x.setFixedHeight(26)
+        self.combo_rel_x.setMinimumWidth(80)
+        self.combo_rel_x.setMaximumWidth(140)
+        self.combo_rel_x.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_rel_x.setMinimumContentsLength(6)
+        self.combo_rel_x.setToolTip("X-axis numeric column")
+        self.combo_rel_x.currentTextChanged.connect(self._on_relation_axes_changed)
+        self.combo_rel_x.setVisible(False)
+        d2_head.addWidget(self.combo_rel_x)
+
+        self.lbl_rel_vs = label("vs", 7.6, T.DIM, NORMAL)
+        self.lbl_rel_vs.setVisible(False)
+        d2_head.addWidget(self.lbl_rel_vs)
+
+        self.combo_rel_y = QComboBox()
+        self.combo_rel_y.setFixedHeight(26)
+        self.combo_rel_y.setMinimumWidth(80)
+        self.combo_rel_y.setMaximumWidth(140)
+        self.combo_rel_y.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_rel_y.setMinimumContentsLength(6)
+        self.combo_rel_y.setToolTip("Y-axis numeric column")
+        self.combo_rel_y.currentTextChanged.connect(self._on_relation_axes_changed)
+        self.combo_rel_y.setVisible(False)
+        d2_head.addWidget(self.combo_rel_y)
+
+        d2_lay.addLayout(d2_head)
         self.diagram_relations = RelationsOrCardinalityDiagram()
         self.diagram_relations.setMinimumHeight(200)
         d2_lay.addWidget(self.diagram_relations, 1)
@@ -825,10 +1043,16 @@ class ProfilingPage(QWidget):
 
             df = pl.read_parquet(target_path)
             profiler = DataProfiler(df, file_path=target_path)
+            num_cols = [c for c, dt in df.schema.items() if dt.is_numeric() and dt != pl.Boolean]
+            scatter_df = df.select(num_cols) if len(num_cols) >= 2 else None
+            if scatter_df is not None and scatter_df.height > 50_000:
+                step = max(1, scatter_df.height // 50_000)
+                scatter_df = scatter_df.gather_every(step).head(50_000)
             return {
                 "overview": profiler.overview(),
                 "columns": profiler.column_profile(top_n=10),
                 "issues": profiler.detect_issues(),
+                "scatter_df": scatter_df,
             }
 
         def _on_done(g, result, exc):
@@ -886,11 +1110,28 @@ class ProfilingPage(QWidget):
 
         # Update MAX 2 Diagrams
         self.diagram_quality.set_data(overview, columns)
-        self.diagram_relations.set_data(overview, columns)
-        has_corr = len(overview.get("column_relations") or {}) >= 2
+        num_cols = self.diagram_relations.set_data(overview, columns, df=result.get("scatter_df"))
+        has_scatter = len(num_cols) >= 2
         self.lbl_diag2_title.setText(
-            "02 · NUMERIC CORRELATION MATRIX" if has_corr else "02 · COLUMN CARDINALITY"
+            "02 · SCATTER RELATION" if has_scatter else "02 · COLUMN CARDINALITY"
         )
+        self.combo_rel_x.blockSignals(True)
+        self.combo_rel_y.blockSignals(True)
+        self.combo_rel_x.clear()
+        self.combo_rel_y.clear()
+        if has_scatter:
+            self.combo_rel_x.addItems(num_cols)
+            self.combo_rel_y.addItems(num_cols)
+            sel_x, sel_y = self.diagram_relations.selected_axes
+            if sel_x in num_cols:
+                self.combo_rel_x.setCurrentText(sel_x)
+            if sel_y in num_cols:
+                self.combo_rel_y.setCurrentText(sel_y)
+        self.combo_rel_x.blockSignals(False)
+        self.combo_rel_y.blockSignals(False)
+        self.combo_rel_x.setVisible(has_scatter)
+        self.lbl_rel_vs.setVisible(has_scatter)
+        self.combo_rel_y.setVisible(has_scatter)
 
         # Update Column Table & Issues
         self.col_table.setUpdatesEnabled(False)
@@ -921,6 +1162,12 @@ class ProfilingPage(QWidget):
 
         self.output_stack.setCurrentWidget(self.results_view)
         self.lbl_status.setText(f"PROFILED · {rows:,} ROWS × {cols} COLS")
+
+    def _on_relation_axes_changed(self):
+        x_col = self.combo_rel_x.currentText()
+        y_col = self.combo_rel_y.currentText()
+        if x_col and y_col:
+            self.diagram_relations.set_axes(x_col, y_col)
 
     def _on_extract_ai_report_clicked(self):
         payload = self._build_payload()

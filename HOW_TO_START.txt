@@ -34,13 +34,9 @@ Desktop App Login (`.env`)
 
 Initial Setup & Changing Passwords via `.env` Files
 ---------------------------------------------------
-1. Core App & AI Config (`core/.env`)
+1. Core App & Airflow Config (`core/.env`)
    - Copy `core/.env.example` to `core/.env` (if `core/.env` does not exist yet).
-   - Edit `core/.env` to set your AI key and Airflow connection credentials:
-
-       LLM_API_KEY=your_openai_or_compatible_key
-       LLM_BASE_URL=https://api.openai.com/v1
-       LLM_MODEL=gpt-4o-mini
+   - Edit `core/.env` to set your Airflow connection credentials:
 
        AIRFLOW_BASE_URL=http://localhost:8080
        AIRFLOW_USERNAME=airflow

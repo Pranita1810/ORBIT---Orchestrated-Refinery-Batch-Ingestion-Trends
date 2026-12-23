@@ -1,6 +1,6 @@
 # ORBIT — Orchestrated Refinery, Batch Ingestion & Trends
 
-ORBIT (**O**rchestrated **R**efinery, **B**atch **I**ngestion & **T**rends) is a local-first Lakehouse, ETL, Data Profiling, Tabular Transformation, and AI Analytics Desktop Studio built with **PySide6**, **Polars**, and optional **Apache Airflow**.
+ORBIT (**O**rchestrated **R**efinery, **B**atch **I**ngestion & **T**rends) is a local-first Lakehouse, ETL, Data Profiling, and Tabular Transformation Desktop Studio built with **PySide6**, **Polars**, and optional **Apache Airflow**.
 
 ## Quick Start
 
@@ -28,20 +28,14 @@ ORBIT_USERNAME=pranit
 ORBIT_PASSWORD=your_new_app_password
 ```
 
-### 1. Core App & AI Config (`core/.env`)
-Copy `core/.env.example` to `core/.env` (if missing) and configure your AI key and Airflow credentials:
+### 1. Core App & Airflow Config (`core/.env`)
+Copy `core/.env.example` to `core/.env` (if missing) and configure your Airflow credentials:
 
 ```env
-LLM_API_KEY=your_openai_or_compatible_key
-LLM_BASE_URL=https://api.openai.com/v1
-LLM_MODEL=gpt-4o-mini
-
 AIRFLOW_BASE_URL=http://localhost:8080
 AIRFLOW_USERNAME=airflow
 AIRFLOW_PASSWORD=your_new_password
 ```
-
-AI Analytics still works offline out of the box using deterministic templates if `LLM_API_KEY` is left empty (you can also enter an API key directly in the **AI Analytics** page).
 
 ### 2. Apache Airflow & Postgres Docker Passwords (`engines/pipeline/ariflow_services/.env`)
 Edit `engines/pipeline/ariflow_services/.env` (auto-created on first Airflow start if missing):
